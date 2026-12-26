@@ -3,1297 +3,1062 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EEM727 Virtual Lab | Threads and Multithreaded Execution</title>
+  <title>Virtual Labs | Threads and Multithreaded Execution (POSIX Threads)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --vl-orange: #f97316;
-      --vl-orange-dark: #ea580c;
-      --vl-blue: #1e88e5;
-      --vl-blue-dark: #1565c0;
-      --vl-nav-blue: #1a4b84;
-      --vl-title-blue: #2292d4;
-      --vl-text: #333333;
-      --vl-muted: #666666;
-      --vl-border: #e5e7eb;
-      --vl-bg: #ffffff;
-      --vl-surface: #f8fafc;
-      --ok-bg: #dcfce7;
-      --ok-text: #166534;
-      --err-bg: #fee2e2;
-      --err-text: #991b1b;
-      --warn-bg: #fef3c7;
-      --warn-text: #92400e;
+    body { font-family: 'Inter', sans-serif; }
+    .vl-nav-active {
+      color: #ea580c !important;
+      font-weight: 700 !important;
+      border-left: 3px solid #f97316;
+      background-color: #fff7ed;
     }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--vl-bg);
-      color: var(--vl-text);
-      line-height: 1.65;
-      font-size: 15px;
-    }
-
-    /* TOP HEADER BAR (Matches Virtual Labs Screenshot) */
-    .top-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0.7rem 1.8rem;
-      background: #ffffff;
-    }
-    .vl-logo {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      text-decoration: none;
-    }
-    .vl-logo-text {
-      display: flex;
-      flex-direction: column;
-      line-height: 1.05;
-    }
-    .vl-logo-text .main {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: #65a30d;
-      letter-spacing: -0.02em;
-    }
-    .vl-logo-text .main span {
-      color: #4b5563;
-      font-weight: 500;
-    }
-    .vl-logo-text .sub {
-      font-size: 0.62rem;
-      color: #6b7280;
-      margin-top: 2px;
-    }
-    .feedback-pill {
-      background: #2185d0;
-      color: #ffffff;
-      border: none;
-      border-radius: 999px;
-      padding: 0.48rem 1.25rem;
-      font-size: 0.88rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .feedback-pill:hover {
-      background: #1678c2;
-    }
-
-    /* ORANGE ACCENT BAR */
-    .orange-bar {
-      height: 6px;
-      background: var(--vl-orange);
-      width: 100%;
-    }
-
-    /* BREADCRUMB */
-    .breadcrumb {
-      padding: 0.9rem 1.8rem 0.6rem;
-      font-size: 1.05rem;
-      color: var(--vl-title-blue);
-      border-bottom: 1px solid #f1f5f9;
-    }
-    .breadcrumb a {
-      color: var(--vl-title-blue);
-      text-decoration: none;
-    }
-    .breadcrumb a:hover {
-      text-decoration: underline;
-    }
-    .breadcrumb span.sep {
-      margin: 0 0.45rem;
-      color: #94a3b8;
-    }
-
-    /* MAIN LAYOUT: SIDEBAR + CONTENT */
-    .vl-layout {
-      display: flex;
-      min-height: calc(100vh - 125px);
-    }
-    nav.vl-sidebar {
-      width: 195px;
-      flex-shrink: 0;
-      padding: 1.25rem 0 2rem 1.8rem;
-      border-right: 1px solid #f1f5f9;
-      background: #ffffff;
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-    }
-    nav.vl-sidebar button {
-      background: transparent;
-      border: none;
-      text-align: left;
-      padding: 0.55rem 0.5rem 0.55rem 0;
-      font-size: 0.98rem;
-      font-weight: 600;
-      color: var(--vl-nav-blue);
-      cursor: pointer;
-      transition: color 0.15s;
-    }
-    nav.vl-sidebar button:hover {
-      color: var(--vl-orange-dark);
-    }
-    nav.vl-sidebar button.active {
-      color: var(--vl-orange-dark);
-      font-weight: 700;
-    }
-
-    main.vl-content {
-      flex: 1;
-      min-width: 0;
-      padding: 1.1rem 2.6rem 3.5rem;
-      max-width: 1220px;
-    }
-
-    .exp-title {
-      text-align: center;
-      font-size: 1.7rem;
-      font-weight: 700;
-      color: var(--vl-title-blue);
-      margin-bottom: 1.5rem;
-      letter-spacing: -0.01em;
-    }
-
-    .section-heading {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--vl-title-blue);
-      padding-bottom: 0.55rem;
-      border-bottom: 1px solid var(--vl-border);
-      margin-bottom: 1.25rem;
-    }
-
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .vl-subhead {
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: #111827;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      margin: 1.35rem 0 0.55rem;
-    }
-    .tab-panel p {
-      margin-bottom: 0.8rem;
-      color: #262626;
-    }
-    .tab-panel ul, .tab-panel ol {
-      padding-left: 1.5rem;
-      margin-bottom: 0.9rem;
-    }
-    .tab-panel li {
-      margin-bottom: 0.4rem;
-    }
-    code.inline {
-      font-family: "Courier New", Courier, monospace;
-      background: #f3f4f6;
-      border: 1px solid #d1d5db;
-      border-radius: 3px;
-      padding: 0.08rem 0.35rem;
-      font-size: 0.9em;
-      color: #111827;
-    }
-    .formula-box {
-      background: #f8fafc;
-      border-left: 4px solid var(--vl-title-blue);
-      padding: 0.85rem 1.1rem;
-      margin: 0.85rem 0;
-      font-family: "Courier New", Courier, monospace;
-      font-size: 0.92rem;
-      color: #0f172a;
-    }
-
-    /* SIMULATION CARDS & CONTROLS */
-    .sim-card {
-      background: #ffffff;
-      border: 1px solid var(--vl-border);
-      border-radius: 8px;
-      padding: 1.15rem 1.25rem;
-      margin-bottom: 1.2rem;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-    }
-    .sim-card h3 {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--vl-nav-blue);
-      margin-bottom: 0.75rem;
-      padding-bottom: 0.35rem;
-      border-bottom: 1px solid #f1f5f9;
-    }
-    .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 0.85rem;
-      margin-bottom: 0.9rem;
-    }
-    label.ctrl-lbl {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #475569;
-      margin-bottom: 0.25rem;
-    }
-    select, input[type="number"], input[type="text"], textarea {
-      width: 100%;
-      padding: 0.45rem 0.6rem;
-      border: 1px solid #cbd5e1;
-      border-radius: 5px;
-      font-size: 0.9rem;
-      background: #ffffff;
-      color: #111827;
-    }
-    textarea {
-      font-family: "Courier New", Courier, monospace;
-      resize: vertical;
-    }
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      align-items: center;
-      margin-top: 0.65rem;
-    }
-    button.btn {
-      padding: 0.48rem 0.95rem;
-      border: none;
-      border-radius: 5px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn-blue { background: var(--vl-title-blue); color: #fff; }
-    .btn-blue:hover { background: #1976b2; }
-    .btn-orange { background: var(--vl-orange); color: #fff; }
-    .btn-orange:hover { background: var(--vl-orange-dark); }
-    .btn-gray { background: #f1f5f9; color: #1e293b; border: 1px solid #cbd5e1; }
-    .btn-gray:hover { background: #e2e8f0; }
-    .btn-green { background: #16a34a; color: #fff; }
-    .btn-green:hover { background: #15803d; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    /* METRICS BAR */
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-    }
-    .metric-box {
-      background: var(--vl-surface);
-      border: 1px solid var(--vl-border);
-      border-radius: 6px;
-      padding: 0.65rem 0.75rem;
-      text-align: center;
-    }
-    .metric-box .val {
-      font-size: 1.28rem;
-      font-weight: 700;
-      color: var(--vl-nav-blue);
-    }
-    .metric-box .lbl {
-      font-size: 0.72rem;
-      color: var(--vl-muted);
-      text-transform: uppercase;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-    }
-
-    /* ADDRESS SPACE / MEMORY MODEL */
-    .memory-grid {
-      display: grid;
-      grid-template-columns: 1fr 2fr;
-      gap: 1rem;
-    }
-    .mem-shared-box {
-      border: 2px solid #2292d4;
-      border-radius: 6px;
-      background: #f0f9ff;
-      padding: 0.85rem;
-    }
-    .mem-shared-box h4 {
-      font-size: 0.86rem;
-      text-transform: uppercase;
-      color: #0369a1;
-      margin-bottom: 0.5rem;
-    }
-    .mem-seg {
-      background: #ffffff;
-      border: 1px solid #bae6fd;
-      border-radius: 4px;
-      padding: 0.45rem 0.65rem;
-      margin-bottom: 0.45rem;
-      font-family: "Courier New", Courier, monospace;
-      font-size: 0.82rem;
-    }
-    .threads-private-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 0.75rem;
-    }
-    .thread-box {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      background: #f8fafc;
-      padding: 0.7rem;
-      font-size: 0.82rem;
-    }
-    .thread-box.running {
-      border: 2px solid var(--vl-orange);
-      background: #fff7ed;
-    }
-    .thread-box.terminated {
-      border-color: #86efac;
-      background: #f0fdf4;
-    }
-    .thread-box h4 {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.86rem;
-      color: #0f172a;
-      margin-bottom: 0.4rem;
-    }
-    .state-badge {
-      display: inline-block;
-      padding: 0.1rem 0.45rem;
-      border-radius: 4px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-    }
-    .st-NEW { background: #e2e8f0; color: #334155; }
-    .st-READY { background: #dbeafe; color: #1e40af; }
-    .st-RUNNING { background: #ffedd5; color: #c2410c; }
-    .st-TERMINATED { background: #dcfce7; color: #166534; }
-    .st-JOINED { background: #e0e7ff; color: #3730a3; }
-
-    /* RACE BANNER */
-    .race-banner {
-      padding: 0.7rem 1rem;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 0.9rem;
-      border-left: 5px solid;
-    }
-    .race-ok { background: var(--ok-bg); color: var(--ok-text); border-color: #16a34a; }
-    .race-err { background: var(--err-bg); color: var(--err-text); border-color: #dc2626; }
-    .race-warn { background: var(--warn-bg); color: var(--warn-text); border-color: #d97706; }
-
-    /* TABLES */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-      margin-top: 0.5rem;
-    }
-    th, td {
-      border: 1px solid var(--vl-border);
-      padding: 0.45rem 0.6rem;
-      text-align: left;
-    }
-    th {
+    .code-inline {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.25rem;
+      font-size: 0.875em;
       color: #0f172a;
-      font-weight: 700;
     }
-    .table-scroll {
-      max-height: 280px;
-      overflow-y: auto;
-      border: 1px solid var(--vl-border);
-      border-radius: 6px;
-    }
-
-    canvas {
-      width: 100%;
-      max-width: 100%;
-      height: auto;
-      border: 1px solid var(--vl-border);
-      border-radius: 6px;
-      background: #ffffff;
-      display: block;
-    }
-
-    /* QUIZZES */
-    .quiz-q {
-      background: #f8fafc;
-      border: 1px solid var(--vl-border);
-      border-radius: 6px;
-      padding: 0.95rem 1.1rem;
-      margin-bottom: 0.85rem;
-    }
-    .quiz-q p.q-title {
-      font-weight: 700;
-      color: #0f172a;
-      margin-bottom: 0.45rem;
-    }
-    .quiz-opt {
-      display: block;
-      margin: 0.3rem 0;
-      cursor: pointer;
-      color: #334155;
-      font-size: 0.92rem;
-    }
-    .quiz-opt input {
-      width: auto;
-      margin-right: 0.5rem;
-    }
-    .quiz-fb {
-      display: none;
-      margin-top: 0.45rem;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-
-    /* RESPONSIVE */
-    @media (max-width: 860px) {
-      .vl-layout { flex-direction: column; }
-      nav.vl-sidebar {
-        width: 100%;
-        flex-direction: row;
-        flex-wrap: wrap;
-        padding: 0.75rem 1.2rem;
-        border-right: none;
-        border-bottom: 1px solid var(--vl-border);
-        gap: 0.65rem;
-      }
-      main.vl-content { padding: 1rem 1.2rem 2.5rem; }
-      .memory-grid { grid-template-columns: 1fr; }
-    }
+    .badge-new { background:#e2e8f0; color:#334155; }
+    .badge-ready { background:#dbeafe; color:#1d4ed8; }
+    .badge-running { background:#fef3c7; color:#b45309; }
+    .badge-blocked { background:#fee2e2; color:#b91c1c; }
+    .badge-terminated { background:#f3e8ff; color:#7e22ce; }
+    .badge-joined { background:#dcfce7; color:#15803d; }
   </style>
 </head>
-<body>
+<body class="bg-white text-slate-800 antialiased">
 
-  <!-- TOP HEADER -->
-  <div class="top-header">
-    <a href="#" class="vl-logo" onclick="switchTab('theory'); return false;">
-      <svg width="42" height="38" viewBox="0 0 48 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M18 4H30V14L40 34C41.2 36.4 39.5 39 36.8 39H11.2C8.5 39 6.8 36.4 8 34L18 14V4Z" stroke="#65a30d" stroke-width="3" fill="#ecfccb"/>
-        <circle cx="20" cy="28" r="3" fill="#65a30d"/>
-        <circle cx="28" cy="24" r="2.2" fill="#84cc16"/>
-        <circle cx="25" cy="32" r="2.5" fill="#4d7c0f"/>
+  <!-- TOP HEADER BAR (Matching Virtual Labs Reference) -->
+  <header class="w-full bg-white px-4 sm:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3 cursor-pointer" onclick="switchSection('aim')">
+      <!-- Inline SVG Virtual Labs Flask Logo -->
+      <svg width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Virtual Labs Logo">
+        <path d="M26 8H38V20L52 46C54.2 50.1 51.2 55 46.5 55H17.5C12.8 55 9.8 50.1 12 46L26 20V8Z" stroke="#15803d" stroke-width="3.5" fill="#ecfdf5" stroke-linejoin="round"/>
+        <path d="M18 42C24 38 40 46 46 42L50.5 50.5C51.2 52 50.1 53.5 48.5 53.5H15.5C13.9 53.5 12.8 52 13.5 50.5L18 42Z" fill="#22c55e" opacity="0.85"/>
+        <circle cx="28" cy="33" r="3" fill="#0284c7"/>
+        <circle cx="36" cy="27" r="2.5" fill="#16a34a"/>
+        <circle cx="34" cy="44" r="2" fill="#0369a1"/>
+        <rect x="23" y="6" width="18" height="4" rx="2" fill="#0284c7"/>
       </svg>
-      <div class="vl-logo-text">
-        <span class="main">Virtual <span>Labs</span></span>
-        <span class="sub">EEM727 Operating Systems Initiative</span>
+      <div class="leading-tight">
+        <div class="text-xl font-bold tracking-tight"><span class="text-green-600">Virtual</span> <span class="text-sky-600">Labs</span></div>
+        <div class="text-[10px] text-slate-500 font-medium">An Operating Systems Virtual Laboratory</div>
       </div>
-    </a>
-    <button type="button" class="feedback-pill" onclick="switchTab('feedback')">Feedback</button>
-  </div>
+    </div>
 
-  <!-- ORANGE BAR -->
-  <div class="orange-bar"></div>
+    <button onclick="switchSection('feedback')" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-5 py-2 rounded-full shadow-sm transition cursor-pointer">
+      Feedback
+    </button>
+  </header>
 
-  <!-- BREADCRUMB -->
-  <div class="breadcrumb">
-    <a href="#" onclick="switchTab('aim'); return false;">Operating Systems</a>
-    <span class="sep">&gt;</span>
-    <a href="#" onclick="switchTab('theory'); return false;">EEM727 Virtual Laboratory</a>
-    <span class="sep">&gt;</span>
-    <a href="#" onclick="switchTab('simulation'); return false;">Experiments</a>
-  </div>
+  <!-- 4px SOLID ORANGE DIVIDER -->
+  <div class="w-full h-1 bg-[#f97316]"></div>
 
-  <!-- MAIN WORKSPACE -->
-  <div class="vl-layout">
-    <!-- LEFT VERTICAL SIDEBAR -->
-    <nav class="vl-sidebar" aria-label="Experiment Sections">
-      <button type="button" class="tab-btn" data-tab="aim">Aim</button>
-      <button type="button" class="tab-btn active" data-tab="theory">Theory</button>
-      <button type="button" class="tab-btn" data-tab="pretest">Pretest</button>
-      <button type="button" class="tab-btn" data-tab="procedure">Procedure</button>
-      <button type="button" class="tab-btn" data-tab="simulation">Simulation</button>
-      <button type="button" class="tab-btn" data-tab="posttest">Posttest</button>
-      <button type="button" class="tab-btn" data-tab="references">References</button>
-      <button type="button" class="tab-btn" data-tab="contributors">Contributors</button>
-      <button type="button" class="tab-btn" data-tab="feedback">Feedback</button>
-    </nav>
+  <!-- BREADCRUMB BAR -->
+  <nav class="w-full bg-white px-4 sm:px-8 py-3 text-sm text-sky-700 border-b border-slate-200 flex flex-wrap items-center gap-2">
+    <span class="hover:underline cursor-pointer" onclick="switchSection('aim')">Computer Science and Engineering</span>
+    <span class="text-slate-400">&gt;</span>
+    <span class="hover:underline cursor-pointer" onclick="switchSection('aim')">Operating Systems Virtual Laboratory</span>
+    <span class="text-slate-400">&gt;</span>
+    <span class="font-medium text-sky-800">Experiments</span>
+  </nav>
 
-    <!-- CONTENT AREA -->
-    <main class="vl-content">
-      <h1 class="exp-title">Threads and Multithreaded Execution (POSIX pthreads)</h1>
+  <!-- MAIN LAYOUT: SIDEBAR + CONTENT -->
+  <div class="w-full flex flex-col md:flex-row min-h-[calc(100vh-120px)]">
 
-      <!-- 1. AIM -->
-      <section id="aim" class="tab-panel">
-        <h2 class="section-heading">Aim</h2>
-        <p>To demonstrate POSIX thread (<code class="inline">pthread</code>) creation, termination, and synchronization using <code class="inline">pthread_create()</code> and <code class="inline">pthread_join()</code>, and to interactively analyze concurrent versus parallel execution in a shared-memory array summation workload.</p>
+    <!-- LEFT SIDEBAR NAVIGATION -->
+    <aside class="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-slate-200 bg-white py-3">
+      <ul id="sidebarNav" class="flex md:flex-col overflow-x-auto md:overflow-visible text-sm">
+        <li><button data-target="aim" class="vl-nav-btn w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">Aim</button></li>
+        <li><button data-target="theory" class="vl-nav-btn vl-nav-active w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">Theory</button></li>
+        <li><button data-target="pretest" class="vl-nav-btn w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">Pretest</button></li>
+        <li><button data-target="procedure" class="vl-nav-btn w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">Procedure</button></li>
+        <li><button data-target="simulation" class="vl-nav-btn w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">Simulation</button></li>
+        <li><button data-target="posttest" class="vl-nav-btn w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">Posttest</button></li>
+        <li><button data-target="references" class="vl-nav-btn w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">References</button></li>
+        <li><button data-target="contributors" class="vl-nav-btn w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">Contributors</button></li>
+        <li><button data-target="feedback" class="vl-nav-btn w-full text-left px-5 py-2.5 text-[#1e3a8a] hover:bg-slate-50 transition whitespace-nowrap">Feedback</button></li>
+      </ul>
+    </aside>
 
-        <div class="vl-subhead">Learning Objectives</div>
-        <ul>
-          <li>Distinguish between <strong>shared process resources</strong> (code/text, heap, and global data segments) and <strong>private per-thread state</strong> (stack, registers, and program counter).</li>
-          <li>Trace POSIX thread state transitions (<code class="inline">NEW</code> &rarr; <code class="inline">READY</code> &rarr; <code class="inline">RUNNING</code> &rarr; <code class="inline">TERMINATED</code> &rarr; <code class="inline">JOINED</code>).</li>
-          <li>Use manual instruction interleaving (<code class="inline">LOAD</code>, <code class="inline">ADD</code>, <code class="inline">STORE</code>) to trigger and diagnose a <strong>shared-variable data race</strong> on a global accumulator.</li>
-          <li>Observe the correctness impact of calling <code class="inline">pthread_join()</code> versus reading the shared result prematurely before worker threads complete.</li>
-          <li>Compare <strong>single-core concurrency</strong> and <strong>multicore parallelism</strong> using an explicit timing model, Gantt execution timeline, and speedup calculation.</li>
-        </ul>
-      </section>
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 px-4 sm:px-8 lg:px-12 py-6 max-w-full overflow-x-hidden">
+      <!-- Centered Experiment Title -->
+      <h1 class="text-center text-xl sm:text-2xl font-bold text-sky-600 mb-6">
+        Threads and Multithreaded Execution: POSIX Threads &amp; Concurrency
+      </h1>
 
-      <!-- 2. THEORY -->
-      <section id="theory" class="tab-panel active">
-        <h2 class="section-heading">Theory</h2>
-
-        <div class="vl-subhead">1. Introduction to Threads</div>
-        <p>A <strong>thread</strong> (often called a lightweight process) is the basic unit of CPU utilization within an operating system process. Unlike separate processes that have isolated virtual address spaces, multiple threads belonging to the same process execute concurrently or in parallel while sharing the process address space.</p>
-        <p>Modern operating systems schedule threads onto available CPU cores so independent tasks can overlap their execution.</p>
-
-        <div class="vl-subhead">2. Shared vs. Private Memory Model</div>
-        <p>When a parent thread spawns worker threads with <code class="inline">pthread_create()</code>, every thread in the process shares the <strong>code (text)</strong>, <strong>global/static data</strong>, and <strong>heap</strong> segments, as well as open file descriptors. Each thread maintains its own private <strong>stack</strong> (local variables, return addresses) and <strong>CPU register set</strong> (including the Program Counter).</p>
-        <p>For example, if threads <code class="inline">T0</code> and <code class="inline">T1</code> both update a shared global variable <code class="inline">globalSum</code>, they must coordinate access so updates are not lost.</p>
-
-        <div class="vl-subhead">3. POSIX Thread Lifecycle: pthread_create and pthread_join</div>
-        <ul>
-          <li><code class="inline">pthread_create(&amp;tid, NULL, worker, arg)</code>: Creates a new thread starting at function <code class="inline">worker(arg)</code> and places it in the <code class="inline">READY</code> queue.</li>
-          <li><code class="inline">pthread_join(tid, &amp;status)</code>: Blocks the calling (<code class="inline">main</code>) thread until thread <code class="inline">tid</code> terminates. Skipping <code class="inline">pthread_join()</code> lets <code class="inline">main</code> read <code class="inline">globalSum</code> early and report an incomplete result.</li>
-        </ul>
-
-        <div class="vl-subhead">4. Shared-Variable Data Races (Read-Modify-Write)</div>
-        <p>In C, updating a shared variable with <code class="inline">globalSum += partialSum</code> is typically compiled into three non-atomic machine instructions:</p>
-        <div class="formula-box">
-          1. LOAD  reg, [globalSum]   // Read shared value into thread-private register<br/>
-          2. ADD   reg, local_val     // Compute sum inside private register<br/>
-          3. STORE [globalSum], reg   // Write updated value back to shared global data
-        </div>
-        <p>If thread <code class="inline">T0</code> executes <code class="inline">LOAD</code>, gets preempted before <code class="inline">STORE</code>, and thread <code class="inline">T1</code> runs <code class="inline">LOAD</code> &rarr; <code class="inline">ADD</code> &rarr; <code class="inline">STORE</code>, then when <code class="inline">T0</code> resumes it overwrites <code class="inline">T1</code>'s update. This is a <strong>lost-update race condition</strong>.</p>
-
-        <div class="vl-subhead">5. Single-Core vs. Multicore Timing Model</div>
-        <p>Let <code class="inline">N</code> be the array size, <code class="inline">P</code> the number of worker threads, <code class="inline">C</code> the number of CPU cores, <code class="inline">t_elem</code> the work time per element, <code class="inline">t_spawn</code> the thread creation/join overhead per thread, and <code class="inline">t_cs</code> the context-switch overhead on a shared core:</p>
-        <div class="formula-box">
-          T_seq        = N &times; t_elem<br/>
-          Waves        = ceil(P / C)<br/>
-          T_parallel   = (P &times; t_spawn) + Waves &times; (ceil(N / P) &times; t_elem) + (max(0, P - C) &times; t_cs)<br/>
-          Speedup (S)  = T_seq / T_parallel
+      <!-- SECTION: AIM -->
+      <section id="sec-aim" class="vl-section hidden">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">Aim</h2>
+        <div class="space-y-4 text-sm sm:text-base leading-relaxed text-slate-700 max-w-4xl">
+          <p>
+            The objective of this virtual laboratory experiment is to demonstrate <strong>POSIX thread creation and concurrent/parallel execution</strong> using a step-by-step interactive model of array summation.
+          </p>
+          <ul class="list-disc pl-6 space-y-2">
+            <li>To understand the lifecycle of POSIX threads using <span class="code-inline">pthread_create()</span> and <span class="code-inline">pthread_join()</span>.</li>
+            <li>To visualize <strong>shared process memory</strong> (Code, Heap, Global/Static Data) versus <strong>private thread context</strong> (Stack, Registers, Program Counter).</li>
+            <li>To perform <strong>manual instruction interleaving</strong> to observe shared-variable <strong>race conditions</strong> (lost updates during Read-Modify-Write) and how synchronization (Mutex) prevents them.</li>
+            <li>To observe the effect of omitting <span class="code-inline">pthread_join()</span> when the main thread reads the result prematurely.</li>
+            <li>To compare <strong>single-core concurrent execution</strong> against <strong>multicore parallel execution</strong> using an explicit timing model and estimated speedup (<span class="code-inline">S = T₁ / Tₚ</span>).</li>
+          </ul>
+          <div class="pt-2">
+            <button onclick="switchSection('simulation')" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-5 py-2.5 rounded-lg shadow-sm transition">
+              Launch Interactive Simulation →
+            </button>
+          </div>
         </div>
       </section>
 
-      <!-- 3. PRETEST -->
-      <section id="pretest" class="tab-panel">
-        <h2 class="section-heading">Pretest</h2>
-        <p>Answer all 5 self-check questions before running the simulation.</p>
-        <div id="pretest-container"></div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-blue" onclick="gradeQuiz('pre')">Submit Pretest</button>
-          <button type="button" class="btn btn-gray" onclick="resetQuiz('pre')">Reset</button>
+      <!-- SECTION: THEORY -->
+      <section id="sec-theory" class="vl-section">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">Theory</h2>
+        <div class="space-y-6 text-sm sm:text-base leading-relaxed text-slate-700 max-w-4xl">
+
+          <div>
+            <h3 class="font-bold text-slate-900 underline mb-2">1. Introduction to Threads and POSIX Threads (pthreads)</h3>
+            <p class="mb-2">
+              A <strong>thread</strong> is the smallest unit of CPU execution within a process. Unlike creating a separate process (which duplicates the entire address space), creating a thread is lightweight because threads within the same process share memory resources.
+            </p>
+            <p>
+              <strong>POSIX Threads (pthreads)</strong> is the standard IEEE Std 1003.1 C library API for multithreading on Unix-like operating systems. Two fundamental functions are:
+            </p>
+            <ul class="list-disc pl-6 mt-2 space-y-1">
+              <li><span class="code-inline">pthread_create(&amp;tid, attr, start_routine, arg)</span>: Spawns a new thread that begins executing <span class="code-inline">start_routine(arg)</span>.</li>
+              <li><span class="code-inline">pthread_join(tid, &amp;retval)</span>: Blocks the calling thread (usually <span class="code-inline">main</span>) until the target thread <span class="code-inline">tid</span> terminates, ensuring results are ready before proceeding.</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-slate-900 underline mb-2">2. Shared Process Memory vs. Private Thread Context</h3>
+            <p class="mb-3">
+              When multiple threads exist inside a single process, they share some memory segments while maintaining private execution state:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="border border-sky-200 bg-sky-50/50 rounded-lg p-4">
+                <div class="font-bold text-sky-800 mb-1">Shared Across All Threads</div>
+                <ul class="list-disc pl-5 text-sm space-y-1">
+                  <li><strong>Code (Text) Segment:</strong> Compiled instructions of the program.</li>
+                  <li><strong>Heap Segment:</strong> Dynamically allocated memory (e.g., the input array <span class="code-inline">A[]</span>).</li>
+                  <li><strong>Global / Static Data:</strong> Shared variables such as <span class="code-inline">global_sum</span> and mutex locks.</li>
+                </ul>
+              </div>
+              <div class="border border-orange-200 bg-orange-50/50 rounded-lg p-4">
+                <div class="font-bold text-orange-800 mb-1">Private Per Thread</div>
+                <ul class="list-disc pl-5 text-sm space-y-1">
+                  <li><strong>Stack:</strong> Local variables, function parameters (e.g., chunk range <span class="code-inline">start</span>, <span class="code-inline">end</span>, <span class="code-inline">local_sum</span>).</li>
+                  <li><strong>Registers:</strong> Working CPU registers (<span class="code-inline">R1</span>, <span class="code-inline">R2</span>, accumulator).</li>
+                  <li><strong>Program Counter (PC):</strong> Address of the next instruction the thread will execute.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-slate-900 underline mb-2">3. Concurrency, Parallelism &amp; Race Conditions</h3>
+            <p class="mb-2">
+              <strong>Concurrency</strong> means multiple threads make progress during overlapping time periods (e.g., interleaved on a single CPU core via context switching). <strong>Parallelism</strong> means multiple threads literally execute instructions at the exact same instant across multiple CPU cores.
+            </p>
+            <p class="mb-2">
+              When two or more threads update a shared variable like <span class="code-inline">global_sum += A[i]</span> without synchronization, the CPU breaks it into three steps:
+              <strong>LOAD</strong> <span class="code-inline">global_sum</span> into register <span class="code-inline">R1</span> → <strong>ADD</strong> <span class="code-inline">A[i]</span> → <strong>STORE</strong> <span class="code-inline">R1</span> back to <span class="code-inline">global_sum</span>.
+            </p>
+            <p>
+              If the scheduler switches threads between <strong>LOAD</strong> and <strong>STORE</strong>, one thread overwrites the other's update. This is a <strong>Race Condition</strong> (Lost Update). Protecting the critical section with a <strong>Mutex</strong> (<span class="code-inline">pthread_mutex_lock</span> / <span class="code-inline">unlock</span>) eliminates the race.
+            </p>
+          </div>
+
+          <div>
+            <h3 class="font-bold text-slate-900 underline mb-2">4. Explicit Timing Model &amp; Speedup</h3>
+            <p class="mb-2">
+              Let <span class="code-inline">N</span> be the array size, <span class="code-inline">T</span> be the number of threads, <span class="code-inline">C</span> be the number of CPU cores, <span class="code-inline">t_elem</span> be the compute time per element, <span class="code-inline">t_create</span> be the overhead per thread creation/join, and <span class="code-inline">t_cs</span> be the context-switch overhead.
+            </p>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono space-y-1">
+              <div><strong>T_single (1 core):</strong> N × t_elem + (T × t_create) + ((T − 1) × t_cs)</div>
+              <div><strong>T_multi (C cores):</strong> ceil(N / min(T, C)) × t_elem + (T × t_create) + max(0, T − C) × t_cs</div>
+              <div><strong>Estimated Speedup:</strong> Speedup = T_single / T_multi</div>
+            </div>
+            <p class="mt-2 text-sm text-slate-600">
+              Note that adding too many threads for a very small array can cause <em>slowdown</em> (Speedup &lt; 1) when creation and context-switch overheads exceed the parallel compute savings.
+            </p>
+          </div>
+
         </div>
-        <div id="pretest-score" style="margin-top:0.75rem; font-weight:700;"></div>
       </section>
 
-      <!-- 4. PROCEDURE -->
-      <section id="procedure" class="tab-panel">
-        <h2 class="section-heading">Procedure</h2>
-        <ol>
-          <li>Open the <strong>Simulation</strong> tab from the left sidebar.</li>
-          <li>Configure the <strong>Array Elements</strong>, <strong>Number of Threads (P)</strong>, <strong>CPU Cores (C)</strong>, and timing model parameters (<code class="inline">t_elem</code>, <code class="inline">t_spawn</code>, <code class="inline">t_cs</code>).</li>
-          <li>Keep <strong>Call pthread_join()</strong> checked first, choose <strong>Auto Parallel / Concurrent</strong> or step through with <strong>Manual Interleaving</strong> to see how <code class="inline">main</code> waits for all threads to finish.</li>
-          <li>To reproduce a <strong>data race</strong>, switch synchronization to <strong>Unsafe (No Mutex)</strong>, click <strong>Reset Interleaving</strong>, and manually click <strong>Step</strong> for Thread 0 (<code class="inline">LOAD</code>), then Thread 1 (<code class="inline">LOAD</code>, <code class="inline">ADD</code>, <code class="inline">STORE</code>), and finally Thread 0 (<code class="inline">ADD</code>, <code class="inline">STORE</code>). Observe the lost update in <code class="inline">globalSum</code>.</li>
-          <li>Uncheck <strong>Call pthread_join()</strong> to observe <code class="inline">main</code> reading <code class="inline">globalSum</code> prematurely before worker threads finish.</li>
-          <li>Compare the <strong>Single-Core (C = 1)</strong> and <strong>Multicore (C &gt; 1)</strong> Gantt timelines and check the estimated <strong>Speedup</strong>.</li>
-          <li>Complete the <strong>Posttest</strong> quiz and submit the <strong>Feedback</strong> form.</li>
+      <!-- SECTION: PRETEST -->
+      <section id="sec-pretest" class="vl-section hidden">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">Pretest</h2>
+        <p class="text-sm text-slate-600 mb-4">Answer the following 5 self-check questions before running the simulation.</p>
+        <div id="pretestContainer" class="space-y-4 max-w-4xl"></div>
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <button onclick="gradeQuiz('pretest')" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">Check Answers</button>
+          <button onclick="resetQuiz('pretest')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold px-5 py-2 rounded-lg transition">Reset</button>
+          <span id="pretestScore" class="text-sm font-bold text-slate-800"></span>
+        </div>
+      </section>
+
+      <!-- SECTION: PROCEDURE -->
+      <section id="sec-procedure" class="vl-section hidden">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">Procedure</h2>
+        <ol class="list-decimal pl-6 space-y-3 text-sm sm:text-base text-slate-700 max-w-4xl leading-relaxed">
+          <li>Navigate to the <strong>Simulation</strong> tab from the left sidebar.</li>
+          <li>Configure the <strong>Array Size</strong> (4 to 24 elements), <strong>Number of Threads</strong> (1 to 6), and <strong>Number of CPU Cores</strong> (1 to 4). Optionally click <strong>Randomize Array</strong> to generate new values.</li>
+          <li>Select <strong>Unsynchronized (Race Condition on Global Sum)</strong> mode and click <strong>Create Threads (pthread_create)</strong>. Observe how the Heap holds the shared array while each thread receives a private Stack slice and Registers.</li>
+          <li>Use the <strong>Choose Thread to Step</strong> selector to manually interleave two threads:
+            <ul class="list-disc pl-6 mt-1 text-sm space-y-1">
+              <li>Step <strong>T0</strong> until it executes <span class="code-inline">LOAD global_sum</span> into its private register <span class="code-inline">R1</span>.</li>
+              <li>Switch to <strong>T1</strong> and step it through <span class="code-inline">LOAD</span>, <span class="code-inline">ADD</span>, and <span class="code-inline">STORE</span> to update <span class="code-inline">global_sum</span>.</li>
+              <li>Switch back to <strong>T0</strong> and complete its <span class="code-inline">ADD</span> and <span class="code-inline">STORE</span>. Observe the <strong>Race Condition Alert</strong> and notice that the actual computed sum is lower than the expected exact sum!</li>
+            </ul>
+          </li>
+          <li>Toggle <strong>Wait with pthread_join()</strong> OFF and run again to see how the main thread reads an incomplete <span class="code-inline">global_sum</span> before worker threads finish.</li>
+          <li>Switch to <strong>Synchronized (Mutex)</strong> mode, enable <span class="code-inline">pthread_join()</span>, and click <strong>Auto Run / Play</strong>. Verify that Actual Sum equals Expected Sum.</li>
+          <li>Inspect the <strong>Execution Timeline (Gantt Chart)</strong> and <strong>Timing Model &amp; Speedup Summary</strong> to compare single-core vs. multicore execution time and estimated speedup.</li>
         </ol>
       </section>
 
-      <!-- 5. SIMULATION -->
-      <section id="simulation" class="tab-panel">
-        <h2 class="section-heading">Simulation</h2>
+      <!-- SECTION: SIMULATION -->
+      <section id="sec-simulation" class="vl-section hidden">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">Simulation</h2>
 
-        <!-- Configuration Card -->
-        <div class="sim-card">
-          <h3>1. Workload &amp; Execution Configuration</h3>
-          <div class="controls-grid">
+        <!-- Configuration Panel -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label class="ctrl-lbl" for="arrayInput">Array Elements (comma separated)</label>
-              <input type="text" id="arrayInput" value="10, 20, 30, 40, 50, 60, 70, 80" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Array Size (N): <span id="lblArraySize" class="text-sky-700">8</span></label>
+              <input id="inpArraySize" type="range" min="4" max="24" value="8" class="w-full accent-sky-600" />
             </div>
             <div>
-              <label class="ctrl-lbl" for="numThreads">Worker Threads (P)</label>
-              <select id="numThreads">
-                <option value="1">1 Thread</option>
-                <option value="2" selected>2 Threads</option>
-                <option value="3">3 Threads</option>
-                <option value="4">4 Threads</option>
-              </select>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Threads (T): <span id="lblThreads" class="text-sky-700">2</span></label>
+              <input id="inpThreads" type="range" min="1" max="6" value="2" class="w-full accent-sky-600" />
             </div>
             <div>
-              <label class="ctrl-lbl" for="numCores">CPU Cores (C)</label>
-              <select id="numCores">
-                <option value="1">1 Core (Concurrent)</option>
-                <option value="2" selected>2 Cores (Parallel)</option>
-                <option value="4">4 Cores (Parallel)</option>
-              </select>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">CPU Cores (C): <span id="lblCores" class="text-sky-700">2</span></label>
+              <input id="inpCores" type="range" min="1" max="4" value="2" class="w-full accent-sky-600" />
             </div>
             <div>
-              <label class="ctrl-lbl" for="syncMode">Shared Variable Mode</label>
-              <select id="syncMode">
-                <option value="unsafe" selected>Unsafe (No Mutex — Race Possible)</option>
-                <option value="mutex">Synchronized (pthread_mutex_lock)</option>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Execution Mode</label>
+              <select id="inpMode" class="w-full text-xs border border-slate-300 rounded-lg px-2.5 py-2 bg-white">
+                <option value="race">Unsynchronized (Race Condition)</option>
+                <option value="mutex">Synchronized (Mutex Lock)</option>
               </select>
             </div>
           </div>
 
-          <div class="controls-grid">
-            <div>
-              <label class="ctrl-lbl" for="tElem">Work Time / Element (ms)</label>
-              <input type="number" id="tElem" value="10" min="1" max="100" />
+          <!-- Timing & Join Row -->
+          <div class="mt-4 pt-3 border-t border-slate-200 flex flex-wrap items-center gap-4 text-xs">
+            <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+              <input id="inpUseJoin" type="checkbox" checked class="accent-sky-600 w-4 h-4" />
+              Wait with <span class="code-inline">pthread_join()</span>
+            </label>
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-600">t_elem (ms):</span>
+              <input id="inpTelem" type="number" min="1" max="50" value="10" class="w-14 border border-slate-300 rounded px-1.5 py-1 bg-white" />
             </div>
-            <div>
-              <label class="ctrl-lbl" for="tSpawn">Thread Spawn/Join Overhead (ms)</label>
-              <input type="number" id="tSpawn" value="5" min="0" max="50" />
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-600">t_create (ms):</span>
+              <input id="inpTcreate" type="number" min="0" max="50" value="5" class="w-14 border border-slate-300 rounded px-1.5 py-1 bg-white" />
             </div>
-            <div>
-              <label class="ctrl-lbl" for="tCs">Context-Switch Overhead (ms)</label>
-              <input type="number" id="tCs" value="3" min="0" max="50" />
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-600">t_cs (ms):</span>
+              <input id="inpTcs" type="number" min="0" max="30" value="4" class="w-14 border border-slate-300 rounded px-1.5 py-1 bg-white" />
             </div>
-            <div style="display:flex; align-items:flex-end; padding-bottom:0.3rem;">
-              <label style="display:flex; align-items:center; gap:0.45rem; font-size:0.86rem; font-weight:600; color:#0f172a; cursor:pointer;">
-                <input type="checkbox" id="useJoin" checked style="width:auto;" />
-                Call <code class="inline">pthread_join()</code>
-              </label>
-            </div>
-          </div>
-
-          <div class="btn-row">
-            <button type="button" class="btn btn-blue" onclick="initSimulation()">Initialize / Reset</button>
-            <button type="button" class="btn btn-orange" onclick="runSafeRaceDemo()">Trigger Race Demo (Auto)</button>
-            <button type="button" class="btn btn-green" onclick="runAllRemaining()">Finish All Threads</button>
+            <button onclick="randomizeArray()" class="ml-auto bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold px-3 py-1.5 rounded-lg transition">
+              ↻ Randomize Array
+            </button>
           </div>
         </div>
 
-        <!-- Outcome Banner -->
-        <div id="raceBanner" class="race-banner race-warn">
-          Initialize or step through the threads below to inspect <code class="inline">globalSum</code> vs. the exact expected sum.
+        <!-- Controls Bar -->
+        <div class="flex flex-wrap items-center gap-2 mb-5">
+          <button id="btnCreate" onclick="createThreads()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition">
+            Create Threads (pthread_create)
+          </button>
+
+          <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2 py-1">
+            <span class="text-xs font-medium text-slate-600">Step Thread:</span>
+            <select id="selStepThread" class="text-xs border border-slate-300 rounded px-2 py-1 bg-white font-semibold">
+              <option value="0">T0</option>
+            </select>
+            <button id="btnStep" onclick="stepSelectedThread()" disabled class="bg-orange-500 hover:bg-orange-600 disabled:bg-slate-300 text-white text-xs font-semibold px-3 py-1.5 rounded-md transition">
+              Step Next Instruction
+            </button>
+          </div>
+
+          <button id="btnAuto" onclick="toggleAutoRun()" disabled class="bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition">
+            ▶ Auto Run / Play
+          </button>
+          <button id="btnJoin" onclick="joinAllThreads()" disabled class="bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg shadow-sm transition">
+            Join Threads (pthread_join)
+          </button>
+          <button onclick="resetSimulation()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg transition">
+            Reset
+          </button>
         </div>
 
-        <!-- Metrics Summary -->
-        <div class="metrics-grid">
-          <div class="metric-box"><div class="val" id="mExpected">360</div><div class="lbl">Expected Sum</div></div>
-          <div class="metric-box"><div class="val" id="mGlobal">0</div><div class="lbl">globalSum (Actual)</div></div>
-          <div class="metric-box"><div class="val" id="mSeqTime">80 ms</div><div class="lbl">Single-Core T_seq</div></div>
-          <div class="metric-box"><div class="val" id="mParTime">50 ms</div><div class="lbl">Multicore T_par</div></div>
-          <div class="metric-box"><div class="val" id="mSpeedup">1.60x</div><div class="lbl">Estimated Speedup</div></div>
+        <!-- Status / Alert Banner -->
+        <div id="simAlert" class="hidden mb-4 px-4 py-2.5 rounded-lg text-sm font-medium border"></div>
+
+        <!-- Computed Results Summary Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Expected Exact Sum</div>
+            <div id="resExpected" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+          </div>
+          <div id="cardActual" class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Computed <span class="code-inline">global_sum</span></div>
+            <div id="resActual" class="text-2xl font-bold text-sky-700 mt-1">0</div>
+            <div id="resStatus" class="text-xs text-slate-500 mt-1">Not started</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <div class="text-xs font-semibold text-slate-500 uppercase">Race Conditions / Overwrites</div>
+            <div id="resRaces" class="text-2xl font-bold text-slate-800 mt-1">0</div>
+            <div id="resMutexState" class="text-xs text-slate-500 mt-1">Mutex: Disabled</div>
+          </div>
         </div>
 
-        <!-- Manual Interleaving Controls -->
-        <div class="sim-card">
-          <h3>2. Manual Interleaving Control (Step One Thread at a Time)</h3>
-          <p style="font-size:0.86rem; color:var(--muted); margin-bottom:0.5rem;">
-            Each thread executes: <code class="inline">LOAD reg, [globalSum]</code> &rarr; <code class="inline">ADD reg, partialSum</code> &rarr; <code class="inline">STORE [globalSum], reg</code>. Click any thread button below to interleave its next instruction.
-          </p>
-          <div id="threadStepButtons" class="btn-row"></div>
-        </div>
-
-        <!-- Shared vs Private Memory Model -->
-        <div class="sim-card">
-          <h3>3. Process Address Space (Shared Memory vs. Private Thread State)</h3>
-          <div class="memory-grid">
-            <div class="mem-shared-box">
-              <h4>Shared Across All Threads</h4>
-              <div class="mem-seg"><strong>Code (Text):</strong> <code>worker_sum(arg)</code></div>
-              <div class="mem-seg"><strong>Heap:</strong> <code>arr[] = [<span id="memArrText"></span>]</code></div>
-              <div class="mem-seg" style="border-color:#0284c7;">
-                <strong>Global Data:</strong> <code>globalSum = <span id="memGlobalSum">0</span></code><br/>
-                <code>mutexLock = <span id="memMutex">UNLOCKED</span></code>
+        <!-- Visual Memory Architecture: Shared Process Memory -->
+        <div class="border-2 border-sky-300 bg-sky-50/40 rounded-xl p-4 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-bold text-sky-900">Process Shared Memory (Visible to All Threads)</h3>
+            <span class="text-xs px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 font-semibold">Shared Address Space</span>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div class="bg-white border border-slate-200 rounded-lg p-3">
+              <div class="text-xs font-bold text-slate-600 mb-1.5">Code (Text) Segment</div>
+              <pre class="text-[11px] bg-slate-900 text-emerald-300 rounded p-2 overflow-x-auto leading-relaxed">0: LOAD  R1, global_sum
+1: LOAD  R2, A[idx]
+2: ADD   R1, R2
+3: STORE global_sum, R1</pre>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-3">
+              <div class="text-xs font-bold text-slate-600 mb-1.5">Heap Segment — Array <span class="code-inline">A[]</span></div>
+              <div id="heapArrayView" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-lg p-3 flex flex-col justify-between">
+              <div>
+                <div class="text-xs font-bold text-slate-600 mb-1.5">Global / Static Data</div>
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded p-2 mb-2">
+                  <span class="text-xs font-mono font-semibold text-slate-700">global_sum</span>
+                  <span id="memGlobalSum" class="text-lg font-mono font-bold text-sky-700">0</span>
+                </div>
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded p-2">
+                  <span class="text-xs font-mono font-semibold text-slate-700">pthread_mutex_t</span>
+                  <span id="memMutex" class="text-xs font-mono font-bold text-slate-500">N/A (Race Mode)</span>
+                </div>
               </div>
-              <div class="mem-seg"><strong>main() Status:</strong> <span id="memMainStatus">Waiting at pthread_join()</span></div>
-            </div>
-            <div>
-              <div id="privateThreadsGrid" class="threads-private-grid"></div>
             </div>
           </div>
         </div>
 
-        <!-- Execution Timeline Canvas -->
-        <div class="sim-card">
-          <h3>4. Execution Timeline (Single-Core vs. Multicore Gantt Chart)</h3>
-          <canvas id="timelineCanvas" width="900" height="250"></canvas>
+        <!-- Private Thread Cards -->
+        <div class="mb-6">
+          <h3 class="text-sm font-bold text-slate-800 mb-2">Threads — Private Stacks &amp; Registers</h3>
+          <div id="threadCardsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div class="text-sm text-slate-500 italic col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-lg p-4 text-center">
+              Click <strong>"Create Threads (pthread_create)"</strong> to spawn worker threads.
+            </div>
+          </div>
         </div>
 
-        <!-- Thread State Trace -->
-        <div class="sim-card">
-          <h3>5. Thread State &amp; Instruction Trace</h3>
-          <div class="table-scroll">
-            <table id="traceTable">
-              <thead>
-                <tr>
-                  <th>Step</th>
-                  <th>Thread</th>
-                  <th>State</th>
-                  <th>Operation</th>
-                  <th>Private Reg</th>
-                  <th>globalSum</th>
-                  <th>Note</th>
-                </tr>
-              </thead>
-              <tbody></tbody>
-            </table>
+        <!-- Execution Timeline (Gantt Chart) & Timing Model -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+          <div class="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Execution Timeline (Gantt Chart): Single-Core vs. Multicore</h3>
+            <div id="ganttContainer" class="space-y-4"></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Timing Model &amp; Estimated Speedup</h3>
+            <div id="timingSummary" class="space-y-2 text-xs sm:text-sm text-slate-700"></div>
+          </div>
+        </div>
+
+        <!-- Thread State Trace Log -->
+        <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-800">Thread State Trace Log</h3>
+            <button onclick="clearTraceLog()" class="text-xs text-sky-600 hover:underline font-medium">Clear Log</button>
+          </div>
+          <div id="traceLog" class="max-h-56 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100 text-xs font-mono bg-slate-50">
+            <div class="p-3 text-slate-400">Trace events will appear here...</div>
           </div>
         </div>
       </section>
 
-      <!-- 6. POSTTEST -->
-      <section id="posttest" class="tab-panel">
-        <h2 class="section-heading">Posttest</h2>
-        <p>Verify your understanding of POSIX threads, race conditions, and multicore speedup.</p>
-        <div id="posttest-container"></div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-blue" onclick="gradeQuiz('post')">Submit Posttest</button>
-          <button type="button" class="btn btn-gray" onclick="resetQuiz('post')">Reset</button>
+      <!-- SECTION: POSTTEST -->
+      <section id="sec-posttest" class="vl-section hidden">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">Posttest</h2>
+        <p class="text-sm text-slate-600 mb-4">Test your understanding after completing the simulation.</p>
+        <div id="posttestContainer" class="space-y-4 max-w-4xl"></div>
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <button onclick="gradeQuiz('posttest')" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">Check Answers</button>
+          <button onclick="resetQuiz('posttest')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold px-5 py-2 rounded-lg transition">Reset</button>
+          <span id="posttestScore" class="text-sm font-bold text-slate-800"></span>
         </div>
-        <div id="posttest-score" style="margin-top:0.75rem; font-weight:700;"></div>
       </section>
 
-      <!-- 7. REFERENCES -->
-      <section id="references" class="tab-panel">
-        <h2 class="section-heading">References</h2>
-        <ul>
-          <li>A. Silberschatz, P. B. Galvin, and G. Gagne, <em>Operating System Concepts</em>, 10th Edition, Wiley, Chapter 4: Threads &amp; Concurrency.</li>
-          <li>R. H. Arpaci-Dusseau and A. C. Arpaci-Dusseau, <em>Operating Systems: Three Easy Pieces</em>, Chapter 26–27: Concurrency &amp; Thread API (<code class="inline">pthreads</code>).</li>
-          <li>POSIX.1-2017 Standard, IEEE Std 1003.1 — <code class="inline">pthread_create()</code>, <code class="inline">pthread_join()</code>, and <code class="inline">pthread_mutex_lock()</code> specifications.</li>
-          <li>Virtual Labs Initiative, Ministry of Education, Government of India — <a href="https://www.vlabs.co.in" target="_blank" rel="noopener">www.vlabs.co.in</a>.</li>
-        </ul>
+      <!-- SECTION: REFERENCES -->
+      <section id="sec-references" class="vl-section hidden">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">References</h2>
+        <ol class="list-decimal pl-6 space-y-3 text-sm sm:text-base text-slate-700 max-w-4xl">
+          <li>Silberschatz, A., Galvin, P. B., &amp; Gagne, G. (2018). <em>Operating System Concepts</em> (10th ed.). Wiley. Chapter 4: Threads &amp; Concurrency.</li>
+          <li>Arpaci-Dusseau, R. H., &amp; Arpaci-Dusseau, A. C. (2023). <em>Operating Systems: Three Easy Pieces (OSTEP)</em>. Chapters 26–28: Concurrency, Threads API, and Locks.</li>
+          <li>IEEE Std 1003.1-2017 (POSIX.1-2017). <em>POSIX Threads (<span class="code-inline">&lt;pthread.h&gt;</span>) Specification</em>. The Open Group Base Specifications.</li>
+          <li>Butenhof, D. R. (1997). <em>Programming with POSIX Threads</em>. Addison-Wesley Professional.</li>
+        </ol>
       </section>
 
-      <!-- 8. CONTRIBUTORS -->
-      <section id="contributors" class="tab-panel">
-        <h2 class="section-heading">Contributors</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Role</th>
-              <th>Course / Assignment</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>Tridev Singh</td>
-              <td>Developer &amp; Documentation</td>
-              <td>EEM727 Operating Systems — Problem 16</td>
-            </tr>
-            <tr>
-              <td>Course Instructor</td>
-              <td>Problem Statement &amp; Evaluation</td>
-              <td>EEM727 Operating Systems</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+      <!-- SECTION: CONTRIBUTORS -->
+      <section id="sec-contributors" class="vl-section hidden">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">Contributors</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-4xl">
+          <!-- Contributor / Developer Card -->
+          <div class="border border-sky-200 rounded-xl p-5 bg-sky-50/40 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-700 mb-3">Contributor / Developer</div>
+            <dl class="space-y-2 text-sm text-slate-700">
+              <div class="flex flex-col sm:flex-row sm:gap-2">
+                <dt class="font-semibold text-slate-900 min-w-[100px]">Name:</dt>
+                <dd>Sahil Singh</dd>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:gap-2">
+                <dt class="font-semibold text-slate-900 min-w-[100px]">Department:</dt>
+                <dd>Electrical Engineering (Computer Science)</dd>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:gap-2">
+                <dt class="font-semibold text-slate-900 min-w-[100px]">Institute:</dt>
+                <dd>Dayalbagh Educational Institute, Agra</dd>
+              </div>
+            </dl>
+          </div>
 
-      <!-- 9. FEEDBACK -->
-      <section id="feedback" class="tab-panel">
-        <h2 class="section-heading">Feedback</h2>
-        <p>Please complete this quick 5-question feedback self-check about your experience with the Virtual Lab.</p>
-        <div id="feedback-container"></div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-blue" onclick="submitFeedback()">Submit Feedback</button>
-          <button type="button" class="btn btn-gray" onclick="resetQuiz('fb')">Clear</button>
+          <!-- Faculty / Subject Matter Expert Card -->
+          <div class="border border-orange-200 rounded-xl p-5 bg-orange-50/40 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-orange-700 mb-3">Faculty / Subject Matter Expert</div>
+            <dl class="space-y-2 text-sm text-slate-700">
+              <div class="flex flex-col sm:flex-row sm:gap-2">
+                <dt class="font-semibold text-slate-900 min-w-[100px]">Name:</dt>
+                <dd>Dr. V Prem Prakash</dd>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:gap-2">
+                <dt class="font-semibold text-slate-900 min-w-[100px]">Designation:</dt>
+                <dd>Subject Matter Expert</dd>
+              </div>
+            </dl>
+          </div>
         </div>
-        <div id="feedback-msg" style="margin-top:0.75rem; font-weight:700; color:#166534;"></div>
       </section>
+
+      <!-- SECTION: FEEDBACK -->
+      <section id="sec-feedback" class="vl-section hidden">
+        <h2 class="text-lg font-bold text-sky-600 border-b border-slate-200 pb-2 mb-4">Feedback</h2>
+        <form id="feedbackForm" onsubmit="submitFeedback(event)" class="max-w-xl space-y-4 bg-slate-50 border border-slate-200 rounded-xl p-5">
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Your Name (optional)</label>
+            <input type="text" id="fbName" placeholder="e.g., Alex" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">How clear was the simulation?</label>
+            <div class="flex flex-wrap gap-3 text-sm">
+              <label class="flex items-center gap-1.5"><input type="radio" name="rating" value="5" checked class="accent-sky-600" /> 5 - Excellent</label>
+              <label class="flex items-center gap-1.5"><input type="radio" name="rating" value="4" class="accent-sky-600" /> 4 - Good</label>
+              <label class="flex items-center gap-1.5"><input type="radio" name="rating" value="3" class="accent-sky-600" /> 3 - Average</label>
+              <label class="flex items-center gap-1.5"><input type="radio" name="rating" value="2" class="accent-sky-600" /> 2 - Fair</label>
+              <label class="flex items-center gap-1.5"><input type="radio" name="rating" value="1" class="accent-sky-600" /> 1 - Poor</label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-slate-700 mb-1">Comments / Suggestions</label>
+            <textarea id="fbComments" rows="4" required placeholder="Share your thoughts on this virtual lab..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white"></textarea>
+          </div>
+          <button type="submit" class="bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold px-5 py-2 rounded-lg transition">Submit Feedback</button>
+          <div id="fbBanner" class="hidden mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-medium">
+            Thank you for your feedback! Your response has been recorded.
+          </div>
+        </form>
+      </section>
+
     </main>
   </div>
 
-<script>
-  // --- TAB NAVIGATION ---
-  function switchTab(tabId) {
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === tabId);
-    });
-    document.querySelectorAll('.tab-panel').forEach(panel => {
-      panel.classList.toggle('active', panel.id === tabId);
-    });
-    if (tabId === 'simulation') {
-      drawTimeline();
-    }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  <script>
+    /* =====================================================================
+1. NAVIGATION SWITCHING
+    ===================================================================== */
+    function switchSection(target) {
+      document.querySelectorAll('.vl-section').forEach(sec => sec.classList.add('hidden'));
+      const activeSec = document.getElementById('sec-' + target);
+      if (activeSec) activeSec.classList.remove('hidden');
 
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-
-  // --- SIMULATION STATE ---
-  const INSTRUCTIONS = ["LOAD", "ADD", "STORE"];
-  let simState = {
-    arr: [],
-    expectedSum: 0,
-    globalSum: 0,
-    mutexOwner: null,
-    useJoin: true,
-    syncMode: "unsafe",
-    threads: [],
-    trace: [],
-    stepCount: 0,
-    mainReadValue: null,
-    mainFinishedEarly: false
-  };
-
-  function parseArray() {
-    const raw = document.getElementById('arrayInput').value;
-    const nums = raw.split(/[\s,;]+/).map(s => Number(s.trim())).filter(n => !isNaN(n) && isFinite(n));
-    return nums.length > 0 ? nums : [10, 20, 30, 40, 50, 60, 70, 80];
-  }
-
-  function initSimulation() {
-    const arr = parseArray();
-    const P = parseInt(document.getElementById('numThreads').value, 10);
-    const syncMode = document.getElementById('syncMode').value;
-    const useJoin = document.getElementById('useJoin').checked;
-    const expectedSum = arr.reduce((a, b) => a + b, 0);
-
-    const chunkSize = Math.ceil(arr.length / P);
-    const threads = [];
-    for (let i = 0; i < P; i++) {
-      const start = i * chunkSize;
-      const slice = arr.slice(start, start + chunkSize);
-      const partial = slice.reduce((a, b) => a + b, 0);
-      threads.push({
-        id: i,
-        name: `T${i}`,
-        range: slice.length ? `[${start}..${start + slice.length - 1}]` : "empty",
-        slice,
-        partialSum: partial,
-        pc: 0, // 0: LOAD, 1: ADD, 2: STORE, 3: DONE
-        reg: null,
-        state: "READY",
-        hasLock: false
+      document.querySelectorAll('.vl-nav-btn').forEach(btn => {
+        btn.classList.toggle('vl-nav-active', btn.dataset.target === target);
       });
     }
 
-    simState = {
-      arr,
-      expectedSum,
-      globalSum: 0,
-      mutexOwner: null,
-      useJoin,
-      syncMode,
-      threads,
-      trace: [],
-      stepCount: 0,
-      mainReadValue: null,
-      mainFinishedEarly: false
+    document.querySelectorAll('.vl-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchSection(btn.dataset.target));
+    });
+
+    /* =====================================================================
+2. QUIZZES (PRETEST & POSTTEST — 5 QUESTIONS EACH WITH a, b, c, d)
+    ===================================================================== */
+    const OPTION_LABELS = ['a', 'b', 'c', 'd'];
+
+    const quizData = {
+      pretest: [
+        {
+          q: "Which of the following is SHARED by all threads inside the same process?",
+          opts: ["CPU Registers", "Stack", "Global data & Heap", "Program Counter (PC)"],
+          ans: 2,
+          exp: "Threads share the process Code, Heap, and Global/Static data segments, while keeping private stacks, registers, and program counters."
+        },
+        {
+          q: "Which POSIX function is used to create a new thread?",
+          opts: ["fork()", "pthread_create()", "pthread_join()", "exec()"],
+          ans: 1,
+          exp: "pthread_create() spawns a new thread inside the calling process."
+        },
+        {
+          q: "Why does each thread require its own private stack?",
+          opts: ["To store the shared array", "To track its own function calls and local variables", "To store global variables", "To replace CPU cache"],
+          ans: 1,
+          exp: "Each thread executes independently and needs its own stack frames for local variables and return addresses."
+        },
+        {
+          q: "What is the primary difference between concurrency and parallelism?",
+          opts: ["They are identical terms", "Concurrency overlaps progress; parallelism runs literally simultaneously on multiple cores", "Parallelism works only on 1 core", "Concurrency requires a GPU"],
+          ans: 1,
+          exp: "A single core can run threads concurrently via context switching, whereas multicore systems can execute them in parallel."
+        },
+        {
+          q: "What happens when two threads execute global_sum += A[i] simultaneously without synchronization?",
+          opts: ["The program always runs faster accurately", "A race condition (lost update) can occur", "The OS deletes the heap", "pthread_join fixes it automatically"],
+          ans: 1,
+          exp: "Read-modify-write interleaving can cause one thread to overwrite the other's update."
+        }
+      ],
+      posttest: [
+        {
+          q: "What is the purpose of calling pthread_join(tid, NULL) in main()?",
+          opts: ["To destroy the mutex", "To block main() until thread tid finishes execution", "To allocate heap memory", "To force a context switch"],
+          ans: 1,
+          exp: "pthread_join() ensures the main thread waits for worker threads to terminate before reading final shared results."
+        },
+        {
+          q: "Suppose T0 executes LOAD global_sum (0). Then T1 runs LOAD(0), ADD(5), STORE(5). Finally T0 executes ADD(3), STORE(3). What is global_sum?",
+          opts: ["8", "5", "3", "0"],
+          ans: 2,
+          exp: "T0 holds stale value 0 in its private register R1 and overwrites 5 with 3—a classic lost-update race condition."
+        },
+        {
+          q: "Which synchronization primitive prevents race conditions on global_sum?",
+          opts: ["pthread_mutex_lock / unlock", "A larger array", "More threads", "Removing pthread_join"],
+          ans: 0,
+          exp: "A mutex enforces mutual exclusion so only one thread executes the Load-Add-Store critical section at a time."
+        },
+        {
+          q: "If T_single = 95 ms and T_multi = 48 ms, what is the estimated speedup (T_single / T_multi)?",
+          opts: ["0.51×", "1.98×", "47×", "2.50×"],
+          ans: 1,
+          exp: "Speedup = T_single / T_multi = 95 / 48 ≈ 1.98×."
+        },
+        {
+          q: "When can adding more threads actually slow down execution (Speedup < 1)?",
+          opts: ["Never", "When thread creation and context-switch overheads exceed parallel compute savings", "When using a mutex", "When array elements are negative"],
+          ans: 1,
+          exp: "For small workloads, spawning and switching threads costs more time than summing elements sequentially."
+        }
+      ]
     };
 
-    simState.trace.push({
-      step: 0,
-      thread: "main",
-      state: "RUNNING",
-      op: `pthread_create() x${P}`,
-      reg: "—",
+    function renderQuiz(kind) {
+      const container = document.getElementById(kind + 'Container');
+      container.innerHTML = quizData[kind].map((item, idx) => `
+        <div class="border border-slate-200 rounded-xl p-4 bg-white">
+          <div class="font-semibold text-sm text-slate-900 mb-2">${idx + 1}. ${item.q}</div>
+          <div class="space-y-1.5">
+            ${item.opts.map((opt, oIdx) => `
+              <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                <input type="radio" name="${kind}_q${idx}" value="${oIdx}" class="accent-sky-600" />
+                <span><strong class="text-slate-900 mr-1">${OPTION_LABELS[oIdx]})</strong>${opt}</span>
+              </label>
+            `).join('')}
+          </div>
+          <div id="${kind}_exp_${idx}" class="hidden mt-2 text-xs p-2 rounded-lg"></div>
+        </div>
+      `).join('');
+    }
+
+    function gradeQuiz(kind) {
+      let score = 0;
+      quizData[kind].forEach((item, idx) => {
+        const chosen = document.querySelector(`input[name="${kind}_q${idx}"]:checked`);
+        const expEl = document.getElementById(`${kind}_exp_${idx}`);
+        expEl.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-800', 'bg-red-50', 'text-red-800');
+        if (chosen && Number(chosen.value) === item.ans) {
+          score++;
+          expEl.classList.add('bg-emerald-50', 'text-emerald-800');
+          expEl.innerHTML = `<strong>✓ Correct (${OPTION_LABELS[item.ans]})!</strong> ${item.exp}`;
+        } else {
+          expEl.classList.add('bg-red-50', 'text-red-800');
+          expEl.innerHTML = `<strong>✗ Incorrect. Correct answer: ${OPTION_LABELS[item.ans]}).</strong> ${item.exp}`;
+        }
+      });
+      document.getElementById(kind + 'Score').textContent = `Score: ${score} / ${quizData[kind].length}`;
+    }
+
+    function resetQuiz(kind) {
+      renderQuiz(kind);
+      document.getElementById(kind + 'Score').textContent = '';
+    }
+
+    /* =====================================================================
+3. FEEDBACK HANDLER
+    ===================================================================== */
+    function submitFeedback(e) {
+      e.preventDefault();
+      document.getElementById('fbBanner').classList.remove('hidden');
+      document.getElementById('feedbackForm').reset();
+    }
+
+    /* =====================================================================
+4. SIMULATION STATE & LOGIC
+    ===================================================================== */
+    const THREAD_COLORS = ['#0284c7', '#ea580c', '#16a34a', '#9333ea', '#db2777', '#0d9488'];
+
+    let simState = {
+      array: [],
+      threads: [],
       globalSum: 0,
-      note: `Spawned ${P} worker thread(s) sharing globalSum=0.`
-    });
+      mutexOwner: null,
+      races: 0,
+      stepCount: 0,
+      created: false,
+      joined: false,
+      autoTimer: null
+    };
 
-    if (!useJoin) {
-      simState.mainReadValue = 0;
-      simState.mainFinishedEarly = true;
-      simState.trace.push({
-        step: 1,
-        thread: "main",
-        state: "TERMINATED",
-        op: "SKIP pthread_join()",
-        reg: "—",
-        globalSum: 0,
-        note: "main() read globalSum=0 BEFORE workers finished!"
-      });
-      simState.stepCount = 1;
+    function getConfig() {
+      return {
+        N: Number(document.getElementById('inpArraySize').value),
+        T: Number(document.getElementById('inpThreads').value),
+        C: Number(document.getElementById('inpCores').value),
+        mode: document.getElementById('inpMode').value,
+        useJoin: document.getElementById('inpUseJoin').checked,
+        tElem: Math.max(1, Number(document.getElementById('inpTelem').value) || 10),
+        tCreate: Math.max(0, Number(document.getElementById('inpTcreate').value) || 5),
+        tCs: Math.max(0, Number(document.getElementById('inpTcs').value) || 4)
+      };
     }
 
-    renderAll();
-  }
+    function randomizeArray() {
+      const { N } = getConfig();
+      simState.array = Array.from({ length: N }, () => Math.floor(Math.random() * 12) + 1);
+      resetSimulation(false);
+    }
 
-  function stepThread(tid) {
-    const t = simState.threads[tid];
-    if (!t || t.pc >= 3) return;
+    function showSimAlert(msg, type = 'info') {
+      const el = document.getElementById('simAlert');
+      el.classList.remove('hidden', 'bg-sky-50', 'border-sky-200', 'text-sky-800', 'bg-red-50', 'border-red-200', 'text-red-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-800');
+      const map = {
+        info: ['bg-sky-50', 'border-sky-200', 'text-sky-800'],
+        error: ['bg-red-50', 'border-red-200', 'text-red-800'],
+        success: ['bg-emerald-50', 'border-emerald-200', 'text-emerald-800'],
+        warn: ['bg-amber-50', 'border-amber-200', 'text-amber-800']
+      };
+      el.classList.add(...map[type]);
+      el.innerHTML = msg;
+    }
 
-    // Mutex check
-    if (simState.syncMode === "mutex" && simState.mutexOwner !== null && simState.mutexOwner !== tid) {
-      simState.stepCount++;
-      simState.trace.push({
-        step: simState.stepCount,
-        thread: t.name,
-        state: "READY",
-        op: "BLOCKED (mutex)",
-        reg: t.reg === null ? "—" : t.reg,
-        globalSum: simState.globalSum,
-        note: `Waiting for ${simState.threads[simState.mutexOwner].name} to release mutexLock.`
-      });
+    function addTrace(msg, isAlert = false) {
+      const log = document.getElementById('traceLog');
+      if (log.children.length === 1 && log.children[0].textContent.includes('Trace events')) {
+        log.innerHTML = '';
+      }
+      const row = document.createElement('div');
+      row.className = `px-3 py-1.5 ${isAlert ? 'bg-red-50 text-red-700 font-bold' : 'text-slate-700'}`;
+      row.innerHTML = `<span class="text-slate-400 mr-2">[t=${simState.stepCount}]</span> ${msg}`;
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function clearTraceLog() {
+      document.getElementById('traceLog').innerHTML = '<div class="p-3 text-slate-400">Trace events will appear here...</div>';
+    }
+
+    function resetSimulation(keepArray = true) {
+      stopAutoRun();
+      const { N } = getConfig();
+      if (!keepArray || simState.array.length !== N) {
+        simState.array = Array.from({ length: N }, () => Math.floor(Math.random() * 12) + 1);
+      }
+      simState.threads = [];
+      simState.globalSum = 0;
+      simState.mutexOwner = null;
+      simState.races = 0;
+      simState.stepCount = 0;
+      simState.created = false;
+      simState.joined = false;
+
+      document.getElementById('simAlert').classList.add('hidden');
+      document.getElementById('btnCreate').disabled = false;
+      document.getElementById('btnStep').disabled = true;
+      document.getElementById('btnAuto').disabled = true;
+      document.getElementById('btnJoin').disabled = true;
+      clearTraceLog();
       renderAll();
-      return;
     }
 
-    const op = INSTRUCTIONS[t.pc];
-    simState.stepCount++;
-    let note = "";
+    function createThreads() {
+      resetSimulation(true);
+      const { N, T, mode, useJoin } = getConfig();
+      const chunk = Math.ceil(N / T);
 
-    // Reset other running threads back to READY for clarity
-    simState.threads.forEach(ot => {
-      if (ot.id !== tid && ot.state === "RUNNING") ot.state = "READY";
-    });
-    t.state = "RUNNING";
+      simState.threads = Array.from({ length: T }, (_, id) => {
+        const start = id * chunk;
+        const end = Math.min(N, start + chunk);
+        return {
+          id,
+          start,
+          end,
+          idx: start,
+          pc: 0,
+          r1: null,
+          r2: null,
+          localSum: 0,
+          loadedVersion: 0,
+          state: start < end ? 'READY' : 'TERMINATED',
+          color: THREAD_COLORS[id % THREAD_COLORS.length]
+        };
+      });
 
-    if (op === "LOAD") {
-      if (simState.syncMode === "mutex") {
-        simState.mutexOwner = tid;
-        t.hasLock = true;
+      simState.created = true;
+      simState.stepCount++;
+      addTrace(`main(): Called pthread_create() for ${T} worker thread(s) in <strong>${mode === 'mutex' ? 'Mutex' : 'Unsynchronized'}</strong> mode.`);
+
+      const sel = document.getElementById('selStepThread');
+      sel.innerHTML = simState.threads.map(t => `<option value="${t.id}">T${t.id} (A[${t.start}..${Math.max(t.start, t.end - 1)}])</option>`).join('');
+
+      document.getElementById('btnStep').disabled = false;
+      document.getElementById('btnAuto').disabled = false;
+      document.getElementById('btnJoin').disabled = false;
+
+      if (!useJoin) {
+        showSimAlert(`<strong>Warning:</strong> <code>pthread_join()</code> is disabled! Main thread may read an incomplete <code>global_sum = ${simState.globalSum}</code> before workers finish.`, 'warn');
+      } else {
+        showSimAlert(`Created ${T} thread(s). Use <strong>Step Next Instruction</strong> to manually interleave threads, or click <strong>Auto Run / Play</strong>.`, 'info');
       }
-      t.reg = simState.globalSum;
-      note = `Loaded shared globalSum (${simState.globalSum}) into private register.` + (simState.syncMode === "mutex" ? " [Mutex LOCKED]" : "");
-      t.pc++;
-    } else if (op === "ADD") {
-      const oldReg = t.reg;
-      t.reg = oldReg + t.partialSum;
-      note = `Added private partialSum (${t.partialSum}): ${oldReg} + ${t.partialSum} = ${t.reg}.`;
-      t.pc++;
-    } else if (op === "STORE") {
-      const prevGlobal = simState.globalSum;
-      const raceDetected = (prevGlobal !== (t.reg - t.partialSum));
-      simState.globalSum = t.reg;
-      if (simState.syncMode === "mutex") {
-        simState.mutexOwner = null;
-        t.hasLock = false;
-      }
-      t.state = "TERMINATED";
-      note = raceDetected
-        ? `DATA RACE! Overwrote globalSum (${prevGlobal}) with stale update -> ${t.reg}!`
-        : `Stored ${t.reg} into shared globalSum.` + (simState.syncMode === "mutex" ? " [Mutex UNLOCKED]" : "");
-      t.pc++;
+      renderAll();
+    }
 
-      // Check if all done and useJoin is enabled
-      const allDone = simState.threads.every(x => x.pc >= 3);
-      if (allDone && simState.useJoin) {
-        simState.mainReadValue = simState.globalSum;
-        simState.threads.forEach(x => { x.state = "JOINED"; });
-        simState.trace.push({
-          step: simState.stepCount,
-          thread: t.name,
-          state: "TERMINATED",
-          op: "STORE [globalSum]",
-          reg: t.reg,
-          globalSum: simState.globalSum,
-          note
-        });
-        simState.stepCount++;
-        simState.trace.push({
-          step: simState.stepCount,
-          thread: "main",
-          state: "JOINED",
-          op: "pthread_join() done",
-          reg: "—",
-          globalSum: simState.globalSum,
-          note: `All workers joined. main() reads final globalSum = ${simState.globalSum}.`
-        });
+    function stepSelectedThread() {
+      const selId = Number(document.getElementById('selStepThread').value);
+      stepThread(selId);
+    }
+
+    function stepThread(tid) {
+      const t = simState.threads[tid];
+      if (!t || t.state === 'TERMINATED' || t.state === 'JOINED') return;
+
+      const { mode } = getConfig();
+      simState.stepCount++;
+
+      simState.threads.forEach(th => {
+        if (th.state === 'RUNNING') th.state = 'READY';
+      });
+
+      if (mode === 'mutex' && t.pc === 0) {
+        if (simState.mutexOwner !== null && simState.mutexOwner !== t.id) {
+          t.state = 'BLOCKED';
+          addTrace(`T${t.id}: BLOCKED waiting for pthread_mutex_lock (held by T${simState.mutexOwner}).`);
+          renderAll();
+          return;
+        }
+        simState.mutexOwner = t.id;
+        addTrace(`T${t.id}: Acquired pthread_mutex_lock().`);
+      }
+
+      t.state = 'RUNNING';
+
+      if (t.pc === 0) {
+        t.r1 = simState.globalSum;
+        t.loadedVersion = simState.globalSum;
+        addTrace(`T${t.id}: [PC=0] LOAD R1 ← global_sum (${t.r1})`);
+        t.pc = 1;
+      } else if (t.pc === 1) {
+        t.r2 = simState.array[t.idx];
+        addTrace(`T${t.id}: [PC=1] LOAD R2 ← A[${t.idx}] (${t.r2})`);
+        t.pc = 2;
+      } else if (t.pc === 2) {
+        t.r1 = t.r1 + t.r2;
+        addTrace(`T${t.id}: [PC=2] ADD R1 ← R1 + R2 (${t.r1})`);
+        t.pc = 3;
+      } else if (t.pc === 3) {
+        const currentGlobal = simState.globalSum;
+        if (mode === 'race' && currentGlobal !== t.loadedVersion) {
+          simState.races++;
+          addTrace(`T${t.id}: ⚠ RACE CONDITION! Overwrote global_sum (${currentGlobal}) with stale R1 (${t.r1}) [loaded was ${t.loadedVersion}]`, true);
+          showSimAlert(`<strong>Race Condition Detected!</strong> T${t.id} loaded <code>${t.loadedVersion}</code> earlier, but <code>global_sum</code> changed to <code>${currentGlobal}</code> before T${t.id} wrote <code>${t.r1}</code>.`, 'error');
+        } else {
+          addTrace(`T${t.id}: [PC=3] STORE global_sum ← R1 (${t.r1})`);
+        }
+        simState.globalSum = t.r1;
+        t.localSum += t.r2;
+        t.idx++;
+        t.pc = 0;
+
+        if (mode === 'mutex' && simState.mutexOwner === t.id) {
+          simState.mutexOwner = null;
+          addTrace(`T${t.id}: Released pthread_mutex_unlock().`);
+          simState.threads.forEach(th => {
+            if (th.state === 'BLOCKED') th.state = 'READY';
+          });
+        }
+
+        if (t.idx >= t.end) {
+          t.state = 'TERMINATED';
+          addTrace(`T${t.id}: Completed assigned chunk A[${t.start}..${t.end - 1}] → TERMINATED.`);
+        }
+      }
+
+      const allDone = simState.threads.every(th => th.state === 'TERMINATED' || th.state === 'JOINED');
+      if (allDone) {
+        stopAutoRun();
+        const { useJoin } = getConfig();
+        if (useJoin) {
+          showSimAlert(`All worker threads terminated. Click <strong>Join Threads (pthread_join)</strong> to finalize.`, 'info');
+        } else {
+          showSimAlert(`All worker threads finished, but <code>pthread_join()</code> was skipped.`, 'warn');
+        }
+      }
+      renderAll();
+    }
+
+    function toggleAutoRun() {
+      if (simState.autoTimer) {
+        stopAutoRun();
+        return;
+      }
+      document.getElementById('btnAuto').textContent = '⏸ Pause';
+      simState.autoTimer = setInterval(() => {
+        const runnable = simState.threads.filter(t => t.state === 'READY' || t.state === 'RUNNING' || t.state === 'BLOCKED');
+        if (runnable.length === 0) {
+          stopAutoRun();
+          return;
+        }
+        const { mode } = getConfig();
+        const next = mode === 'race'
+          ? runnable[Math.floor(Math.random() * runnable.length)]
+          : runnable[0];
+        document.getElementById('selStepThread').value = next.id;
+        stepThread(next.id);
+      }, 280);
+    }
+
+    function stopAutoRun() {
+      if (simState.autoTimer) {
+        clearInterval(simState.autoTimer);
+        simState.autoTimer = null;
+      }
+      document.getElementById('btnAuto').textContent = '▶ Auto Run / Play';
+    }
+
+    function joinAllThreads() {
+      stopAutoRun();
+      const { useJoin } = getConfig();
+      if (!useJoin) {
+        showSimAlert(`<strong>No Join!</strong> Main thread read <code>global_sum = ${simState.globalSum}</code> without waiting for worker threads.`, 'error');
+        addTrace(`main(): Exited WITHOUT pthread_join(). Read global_sum = ${simState.globalSum}.`, true);
         renderAll();
         return;
       }
-    }
-
-    simState.trace.push({
-      step: simState.stepCount,
-      thread: t.name,
-      state: t.state,
-      op,
-      reg: t.reg === null ? "—" : t.reg,
-      globalSum: simState.globalSum,
-      note
-    });
-
-    renderAll();
-  }
-
-  function runSafeRaceDemo() {
-    document.getElementById('syncMode').value = "unsafe";
-    document.getElementById('useJoin').checked = true;
-    if (parseInt(document.getElementById('numThreads').value, 10) < 2) {
-      document.getElementById('numThreads').value = "2";
-    }
-    initSimulation();
-    // Classic lost-update interleaving between T0 and T1
-    stepThread(0); // T0 LOAD 0
-    stepThread(1); // T1 LOAD 0
-    stepThread(0); // T0 ADD partial0
-    stepThread(1); // T1 ADD partial1
-    stepThread(0); // T0 STORE
-    stepThread(1); // T1 STORE (overwrites T0!)
-    // Finish any remaining threads
-    runAllRemaining();
-  }
-
-  function runAllRemaining() {
-    let guard = 0;
-    while (simState.threads.some(t => t.pc < 3) && guard < 100) {
-      guard++;
-      // Pick mutex owner first if locked, otherwise first incomplete thread
-      const target = simState.mutexOwner !== null
-        ? simState.threads[simState.mutexOwner]
-        : simState.threads.find(t => t.pc < 3);
-      if (target) stepThread(target.id);
-    }
-  }
-
-  function computeTimingModel() {
-    const N = simState.arr.length;
-    const P = simState.threads.length;
-    const C = parseInt(document.getElementById('numCores').value, 10);
-    const tElem = Math.max(1, parseFloat(document.getElementById('tElem').value) || 10);
-    const tSpawn = Math.max(0, parseFloat(document.getElementById('tSpawn').value) || 0);
-    const tCs = Math.max(0, parseFloat(document.getElementById('tCs').value) || 0);
-
-    const tSeq = N * tElem;
-    const chunkWork = Math.ceil(N / P) * tElem;
-    const waves = Math.ceil(P / C);
-    const csOverhead = Math.max(0, P - C) * tCs;
-    const tPar = (P * tSpawn) + (waves * chunkWork) + csOverhead;
-    const speedup = tPar > 0 ? tSeq / tPar : 1;
-
-    return { N, P, C, tElem, tSpawn, tCs, chunkWork, waves, csOverhead, tSeq, tPar, speedup };
-  }
-
-  function renderAll() {
-    const tm = computeTimingModel();
-
-    document.getElementById('mExpected').textContent = simState.expectedSum;
-    document.getElementById('mGlobal').textContent = simState.globalSum;
-    document.getElementById('mSeqTime').textContent = `${tm.tSeq.toFixed(0)} ms`;
-    document.getElementById('mParTime').textContent = `${tm.tPar.toFixed(0)} ms`;
-    document.getElementById('mSpeedup').textContent = `${tm.speedup.toFixed(2)}x`;
-
-    document.getElementById('memArrText').textContent = simState.arr.join(", ");
-    document.getElementById('memGlobalSum').textContent = simState.globalSum;
-    document.getElementById('memMutex').textContent = simState.mutexOwner === null ? "UNLOCKED" : `LOCKED by T${simState.mutexOwner}`;
-
-    const allDone = simState.threads.every(t => t.pc >= 3);
-    const mainStatusEl = document.getElementById('memMainStatus');
-    const banner = document.getElementById('raceBanner');
-
-    if (simState.mainFinishedEarly) {
-      mainStatusEl.innerHTML = `<strong style="color:#dc2626;">Exited early (read ${simState.mainReadValue})</strong>`;
-      banner.className = "race-banner race-err";
-      banner.textContent = `Missing pthread_join(): main() read globalSum = ${simState.mainReadValue} prematurely while expected sum is ${simState.expectedSum}!`;
-    } else if (allDone) {
-      mainStatusEl.innerHTML = `<strong style="color:#16a34a;">Joined all threads (read ${simState.globalSum})</strong>`;
-      if (simState.globalSum === simState.expectedSum) {
-        banner.className = "race-banner race-ok";
-        banner.textContent = `SUCCESS: globalSum (${simState.globalSum}) matches Expected Sum (${simState.expectedSum}). No lost updates occurred.`;
+      simState.threads.forEach(t => {
+        if (t.state !== 'JOINED') {
+          t.state = 'JOINED';
+          simState.stepCount++;
+          addTrace(`main(): pthread_join(T${t.id}) returned. Thread resources reclaimed.`);
+        }
+      });
+      simState.joined = true;
+      const expected = simState.array.reduce((a, b) => a + b, 0);
+      if (simState.globalSum === expected) {
+        showSimAlert(`<strong>Success!</strong> All threads joined. Computed <code>global_sum = ${simState.globalSum}</code> matches expected sum <code>${expected}</code>.`, 'success');
       } else {
-        banner.className = "race-banner race-err";
-        banner.textContent = `DATA RACE DETECTED: globalSum = ${simState.globalSum}, Expected Sum = ${simState.expectedSum}. Lost update = ${simState.expectedSum - simState.globalSum}!`;
+        showSimAlert(`<strong>Mismatch after Join!</strong> Computed <code>global_sum = ${simState.globalSum}</code> vs Expected <code>${expected}</code> (${simState.races} race condition(s) detected).`, 'error');
       }
-    } else {
-      mainStatusEl.textContent = "Blocked at pthread_join()";
-      banner.className = "race-banner race-warn";
-      banner.textContent = `Simulation in progress: click thread buttons below to manually interleave LOAD, ADD, and STORE instructions. Expected sum = ${simState.expectedSum}.`;
+      renderAll();
     }
 
-    // Step buttons
-    const btnContainer = document.getElementById('threadStepButtons');
-    btnContainer.innerHTML = simState.threads.map(t => {
-      const nextOp = t.pc < 3 ? INSTRUCTIONS[t.pc] : "DONE";
-      return `<button type="button" class="btn ${t.pc < 3 ? 'btn-blue' : 'btn-gray'}" ${t.pc >= 3 ? 'disabled' : ''} onclick="stepThread(${t.id})">Step ${t.name} (${nextOp})</button>`;
-    }).join('');
+    /* =====================================================================
+5. RENDERING: MEMORY, THREADS, GANTT TIMELINE & TIMING MODEL
+    ===================================================================== */
+    function renderAll() {
+      const cfg = getConfig();
+      const expected = simState.array.reduce((a, b) => a + b, 0);
 
-    // Private thread cards
-    const pGrid = document.getElementById('privateThreadsGrid');
-    pGrid.innerHTML = simState.threads.map(t => {
-      const nextOp = t.pc < 3 ? INSTRUCTIONS[t.pc] : "Finished";
-      const cls = t.state === "RUNNING" ? "running" : (t.state === "TERMINATED" || t.state === "JOINED" ? "terminated" : "");
-      return `
-        <div class="thread-box ${cls}">
-          <h4><span>${t.name} (Private)</span> <span class="state-badge st-${t.state}">${t.state}</span></h4>
-          <div><strong>Slice:</strong> ${t.range}</div>
-          <div><strong>Stack partialSum:</strong> ${t.partialSum}</div>
-          <div><strong>Register reg:</strong> ${t.reg === null ? '—' : t.reg}</div>
-          <div><strong>Next PC:</strong> <code>${nextOp}</code></div>
+      document.getElementById('lblArraySize').textContent = cfg.N;
+      document.getElementById('lblThreads').textContent = cfg.T;
+      document.getElementById('lblCores').textContent = cfg.C;
+
+      document.getElementById('resExpected').textContent = expected;
+      document.getElementById('resActual').textContent = simState.globalSum;
+      document.getElementById('memGlobalSum').textContent = simState.globalSum;
+      document.getElementById('resRaces').textContent = simState.races;
+
+      const cardActual = document.getElementById('cardActual');
+      cardActual.classList.remove('border-red-300', 'bg-red-50', 'border-emerald-300', 'bg-emerald-50');
+      const resStatus = document.getElementById('resStatus');
+      if (!simState.created) {
+        resStatus.textContent = 'Not started';
+      } else if (simState.joined && simState.globalSum === expected) {
+        cardActual.classList.add('border-emerald-300', 'bg-emerald-50');
+        resStatus.textContent = 'Exact match (joined)';
+      } else if (simState.races > 0 || (simState.joined && simState.globalSum !== expected)) {
+        cardActual.classList.add('border-red-300', 'bg-red-50');
+        resStatus.textContent = 'Mismatch (Race Condition / Lost Update)';
+      } else {
+        resStatus.textContent = 'In progress...';
+      }
+
+      const memMutex = document.getElementById('memMutex');
+      const resMutexState = document.getElementById('resMutexState');
+      if (cfg.mode === 'mutex') {
+        memMutex.textContent = simState.mutexOwner === null ? 'UNLOCKED' : `LOCKED (T${simState.mutexOwner})`;
+        memMutex.className = `text-xs font-mono font-bold ${simState.mutexOwner === null ? 'text-emerald-600' : 'text-orange-600'}`;
+        resMutexState.textContent = 'Mutex: Enabled';
+      } else {
+        memMutex.textContent = 'N/A (Race Mode)';
+        memMutex.className = 'text-xs font-mono font-bold text-slate-400';
+        resMutexState.textContent = 'Mutex: Disabled';
+      }
+
+      const heapEl = document.getElementById('heapArrayView');
+      heapEl.innerHTML = simState.array.map((val, i) => {
+        const owner = simState.threads.find(t => i >= t.start && i < t.end);
+        const processed = owner && i < owner.idx;
+        const active = owner && i === owner.idx && owner.state === 'RUNNING';
+        const borderColor = owner ? owner.color : '#cbd5e1';
+        return `
+          <div class="w-9 h-10 rounded border-2 flex flex-col items-center justify-center text-xs transition ${active ? 'scale-105 ring-2 ring-amber-400' : ''}"
+               style="border-color:${borderColor}; background:${processed ? '#e2e8f0' : '#ffffff'}; opacity:${processed ? 0.65 : 1}">
+            <span class="font-bold text-slate-800">${val}</span>
+            <span class="text-[9px] text-slate-500">[${i}]</span>
+          </div>
+        `;
+      }).join('');
+
+      const tContainer = document.getElementById('threadCardsContainer');
+      if (simState.threads.length === 0) {
+        tContainer.innerHTML = `<div class="text-sm text-slate-500 italic col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-lg p-4 text-center">Click <strong>"Create Threads (pthread_create)"</strong> to spawn worker threads.</div>`;
+      } else {
+        tContainer.innerHTML = simState.threads.map(t => `
+          <div class="bg-white border-2 rounded-xl p-3 shadow-sm" style="border-color:${t.color}40">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full" style="background:${t.color}"></span>
+                <span class="font-bold text-sm text-slate-900">Thread T${t.id}</span>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full badge-${t.state.toLowerCase()}">${t.state}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="bg-orange-50/60 border border-orange-100 rounded p-2">
+                <div class="font-bold text-orange-800 mb-1">Private Stack</div>
+                <div>range: [${t.start}..${Math.max(t.start, t.end - 1)}]</div>
+                <div>idx: <span class="font-mono font-bold">${t.idx}</span></div>
+                <div>local_sum: <span class="font-mono font-bold">${t.localSum}</span></div>
+              </div>
+              <div class="bg-slate-50 border border-slate-200 rounded p-2">
+                <div class="font-bold text-slate-700 mb-1">Private Registers</div>
+                <div>PC: <span class="font-mono font-bold">${t.pc}</span></div>
+                <div>R1: <span class="font-mono font-bold">${t.r1 ?? '-'}</span></div>
+                <div>R2: <span class="font-mono font-bold">${t.r2 ?? '-'}</span></div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      renderGanttAndTiming(cfg);
+    }
+
+    function renderGanttAndTiming(cfg) {
+      const { N, T, C, tElem, tCreate, tCs } = cfg;
+
+      const tSingle = N * tElem + (T * tCreate) + (Math.max(0, T - 1) * tCs);
+      const parallelBatches = Math.ceil(N / Math.min(T, C));
+      const tMulti = parallelBatches * tElem + (T * tCreate) + (Math.max(0, T - C) * tCs);
+      const speedup = tMulti > 0 ? (tSingle / tMulti) : 1;
+
+      const gantt = document.getElementById('ganttContainer');
+      const singleSegs = Array.from({ length: T }, (_, i) => {
+        const w = (100 / T);
+        return `<div class="h-7 flex items-center justify-center text-[10px] font-bold text-white border-r border-white/40" style="width:${w}%; background:${THREAD_COLORS[i % THREAD_COLORS.length]}">T${i}</div>`;
+      }).join('');
+
+      const coresUsed = Math.min(C, T);
+      const coreRows = Array.from({ length: C }, (_, cIdx) => {
+        const assigned = Array.from({ length: T }, (_, tid) => tid).filter(tid => tid % C === cIdx);
+        const content = assigned.length === 0
+          ? `<div class="h-7 flex items-center justify-center text-[10px] text-slate-400 italic w-full bg-slate-100">Idle</div>`
+          : assigned.map(tid => {
+              const barPct = Math.min(100, (100 / Math.max(1, assigned.length)) * (tMulti / tSingle) * 1.15);
+              return `<div class="h-7 flex items-center justify-center text-[10px] font-bold text-white border-r border-white/40" style="width:${Math.max(20, barPct)}%; background:${THREAD_COLORS[tid % THREAD_COLORS.length]}">T${tid}</div>`;
+            }).join('');
+        return `
+          <div class="flex items-center gap-2">
+            <div class="w-16 text-[11px] font-semibold text-slate-600 shrink-0">Core ${cIdx}</div>
+            <div class="flex-1 flex bg-slate-100 rounded overflow-hidden border border-slate-200">${content}</div>
+          </div>
+        `;
+      }).join('');
+
+      gantt.innerHTML = `
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+            <span>Single-Core (1 Core, Sequential/Interleaved)</span>
+            <span class="font-mono">${tSingle} ms</span>
+          </div>
+          <div class="flex w-full bg-slate-100 rounded overflow-hidden border border-slate-200">${singleSegs}</div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-slate-700 mb-1">
+            <span>Multicore (${C} Core${C > 1 ? 's' : ''}, ${coresUsed} Active)</span>
+            <span class="font-mono">${tMulti} ms</span>
+          </div>
+          <div class="space-y-1.5">${coreRows}</div>
         </div>
       `;
-    }).join('');
 
-    // Trace table
-    const tbody = document.getElementById('traceTable').querySelector('tbody');
-    tbody.innerHTML = simState.trace.map(row => `
-      <tr>
-        <td>${row.step}</td>
-        <td><strong>${row.thread}</strong></td>
-        <td><span class="state-badge st-${row.state}">${row.state}</span></td>
-        <td><code>${row.op}</code></td>
-        <td>${row.reg}</td>
-        <td><strong>${row.globalSum}</strong></td>
-        <td>${row.note}</td>
-      </tr>
-    `).join('');
-
-    drawTimeline();
-  }
-
-  function drawTimeline() {
-    const canvas = document.getElementById('timelineCanvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const W = canvas.width;
-    const H = canvas.height;
-    ctx.clearRect(0, 0, W, H);
-
-    const tm = computeTimingModel();
-    const maxT = Math.max(tm.tSeq, tm.tPar, 10);
-    const padL = 120, padR = 30, barW = W - padL - padR;
-
-    const palette = ["#2292d4", "#f97316", "#16a34a", "#8b5cf6"];
-
-    // Title
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 13px sans-serif";
-    ctx.fillText(`Execution Timeline (N=${tm.N}, P=${tm.P} Threads, C=${tm.C} Core${tm.C > 1 ? 's' : ''})`, padL, 22);
-
-    // Axis
-    ctx.strokeStyle = "#cbd5e1";
-    ctx.beginPath();
-    ctx.moveTo(padL, 200);
-    ctx.lineTo(W - padR, 200);
-    ctx.stroke();
-
-    ctx.fillStyle = "#475569";
-    ctx.font = "11px sans-serif";
-    for (let i = 0; i <= 5; i++) {
-      const tVal = (maxT * i) / 5;
-      const x = padL + (barW * i) / 5;
-      ctx.fillText(`${tVal.toFixed(0)} ms`, x - 14, 218);
-      ctx.strokeStyle = "#f1f5f9";
-      ctx.beginPath();
-      ctx.moveTo(x, 38);
-      ctx.lineTo(x, 200);
-      ctx.stroke();
-    }
-
-    // Row 1: Single-Core Sequential
-    ctx.fillStyle = "#0f172a";
-    ctx.font = "bold 12px sans-serif";
-    ctx.fillText("Single-Core Seq", 12, 72);
-    const seqPx = (tm.tSeq / maxT) * barW;
-    ctx.fillStyle = "#64748b";
-    ctx.fillRect(padL, 50, seqPx, 32);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 11px sans-serif";
-    ctx.fillText(`main() — ${tm.tSeq.toFixed(0)} ms`, padL + 8, 70);
-
-    // Row 2..C+1: Multicore Worker Lanes
-    const laneTop = 105;
-    const laneH = Math.min(26, 80 / Math.max(1, tm.C));
-    for (let c = 0; c < tm.C; c++) {
-      const y = laneTop + c * (laneH + 6);
-      ctx.fillStyle = "#0f172a";
-      ctx.font = "bold 12px sans-serif";
-      ctx.fillText(`Core ${c}`, 12, y + laneH * 0.72);
-    }
-
-    // Place threads onto cores in waves
-    for (let i = 0; i < tm.P; i++) {
-      const core = i % tm.C;
-      const wave = Math.floor(i / tm.C);
-      const startTime = (i * tm.tSpawn) + (wave * tm.chunkWork) + (wave > 0 ? tm.tCs : 0);
-      const x = padL + (startTime / maxT) * barW;
-      const w = Math.max(8, (tm.chunkWork / maxT) * barW);
-      const y = laneTop + core * (laneH + 6);
-
-      ctx.fillStyle = palette[i % palette.length];
-      ctx.fillRect(x, y, Math.min(w, W - padR - x), laneH);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 10px sans-serif";
-      if (w > 28) ctx.fillText(`T${i}`, x + 6, y + laneH * 0.7);
-    }
-
-    ctx.fillStyle = "#15803d";
-    ctx.font = "bold 12px sans-serif";
-    ctx.fillText(`Estimated Speedup: ${tm.speedup.toFixed(2)}x (T_seq=${tm.tSeq.toFixed(0)}ms, T_par=${tm.tPar.toFixed(0)}ms)`, padL, 238);
-  }
-
-  // --- QUIZZES ---
-  const QUIZZES = {
-    pre: [
-      { q: "1. Which memory segment is PRIVATE to each POSIX thread?", opts: ["Global variables", "Heap", "Stack and registers", "Program code (text)"], ans: 2, exp: "Each thread has its own stack and register set while sharing code, heap, and global data." },
-      { q: "2. Which POSIX call creates a new worker thread?", opts: ["fork()", "pthread_create()", "pthread_join()", "malloc()"], ans: 1, exp: "pthread_create() spawns a new thread inside the calling process." },
-      { q: "3. What happens if main() does NOT call pthread_join()?", opts: ["The compiler fails", "main() may read shared data or exit before workers finish", "Threads automatically use a mutex", "All threads share one stack"], ans: 1, exp: "Without pthread_join(), main() does not wait for worker completion." },
-      { q: "4. Which instruction sequence causes a lost-update race on globalSum += x?", opts: ["LOAD, ADD, STORE executed non-atomically", "A single atomic fetch-and-add", "Reading a constant array", "Calling pthread_join()"], ans: 0, exp: "Interleaving LOAD/ADD/STORE across threads lets one thread overwrite another's update." },
-      { q: "5. Running 2 CPU-bound threads on 1 CPU core is called:", opts: ["Parallelism", "Concurrency (time-sliced)", "Direct mapping", "DMA transfer"], ans: 1, exp: "On 1 core, threads interleave concurrently rather than running simultaneously in parallel." }
-    ],
-    post: [
-      { q: "1. If T0 and T1 both execute LOAD(0), then ADD(+100) and ADD(+260), then STORE, what is globalSum?", opts: ["360", "260 (lost update)", "100", "0"], ans: 1, exp: "T1's STORE overwrites T0's result, losing T0's +100 update." },
-      { q: "2. Which POSIX primitive prevents concurrent entry into a critical section?", opts: ["pthread_mutex_lock()", "pthread_exit()", "printf()", "free()"], ans: 0, exp: "A mutex ensures mutual exclusion around the LOAD-ADD-STORE sequence." },
-      { q: "3. Why is estimated speedup often less than C (number of cores)?", opts: ["Thread spawn/join and context-switch overhead", "Heap memory cannot be read", "Arrays must be sorted first", "Single-core CPUs ignore code"], ans: 0, exp: "Overhead (t_spawn, t_cs) reduces parallel speedup below the ideal C." },
-      { q: "4. In a 4-thread, 2-core system with no extra cores, how many scheduling waves are needed?", opts: ["1 wave", "2 waves", "4 waves", "8 waves"], ans: 1, exp: "Waves = ceil(P / C) = ceil(4 / 2) = 2 waves." },
-      { q: "5. Where is a thread's local variable partialSum stored?", opts: ["Shared Heap", "Thread-private Stack", "Global Data segment", "Instruction Cache only"], ans: 1, exp: "Local variables live on each thread's private stack." }
-    ],
-    fb: [
-      { q: "1. How clearly did the lab explain shared vs. private thread memory?", opts: ["Very clearly", "Clearly", "Somewhat clearly", "Needs improvement"] },
-      { q: "2. How helpful was manual interleaving for understanding data races?", opts: ["Very helpful", "Helpful", "Neutral", "Not helpful"] },
-      { q: "3. Did the Gantt timeline help compare single-core vs. multicore execution?", opts: ["Yes, very much", "Yes", "Partially", "No"] },
-      { q: "4. How easy was it to navigate between Aim, Theory, and Simulation?", opts: ["Very easy", "Easy", "Neutral", "Difficult"] },
-      { q: "5. Overall rating for this Virtual Lab:", opts: ["5 / 5 (Excellent)", "4 / 5 (Good)", "3 / 5 (Average)", "2 / 5 (Needs work)"] }
-    ]
-  };
-
-  function renderQuizzes() {
-    [['pre', 'pretest-container'], ['post', 'posttest-container'], ['fb', 'feedback-container']].forEach(([type, id]) => {
-      const el = document.getElementById(id);
-      el.innerHTML = QUIZZES[type].map((item, qi) => `
-        <div class="quiz-q">
-          <p class="q-title">${item.q}</p>
-          ${item.opts.map((opt, oi) => `
-            <label class="quiz-opt">
-              <input type="radio" name="${type}-q-${qi}" value="${oi}" /> ${opt}
-            </label>
-          `).join('')}
-          <div class="quiz-fb" id="${type}-fb-${qi}"></div>
+      document.getElementById('timingSummary').innerHTML = `
+        <div class="flex justify-between border-b border-slate-100 pb-1"><span>Array Size (N):</span><span class="font-mono font-bold">${N}</span></div>
+        <div class="flex justify-between border-b border-slate-100 pb-1"><span>Threads (T) / Cores (C):</span><span class="font-mono font-bold">${T} / ${C}</span></div>
+        <div class="flex justify-between border-b border-slate-100 pb-1"><span>Single-Core Time (T₁):</span><span class="font-mono font-bold">${tSingle} ms</span></div>
+        <div class="flex justify-between border-b border-slate-100 pb-1"><span>Multicore Time (Tₚ):</span><span class="font-mono font-bold">${tMulti} ms</span></div>
+        <div class="flex justify-between pt-1 text-base">
+          <span class="font-bold text-slate-900">Estimated Speedup:</span>
+          <span class="font-mono font-bold ${speedup >= 1 ? 'text-emerald-600' : 'text-red-600'}">${speedup.toFixed(2)}×</span>
         </div>
-      `).join('');
-    });
-  }
-
-  function gradeQuiz(type) {
-    let score = 0;
-    QUIZZES[type].forEach((item, qi) => {
-      const sel = document.querySelector(`input[name="${type}-q-${qi}"]:checked`);
-      const fb = document.getElementById(`${type}-fb-${qi}`);
-      fb.style.display = "block";
-      if (sel && parseInt(sel.value, 10) === item.ans) {
-        score++;
-        fb.style.color = "#166534";
-        fb.textContent = `✓ Correct! ${item.exp}`;
-      } else {
-        fb.style.color = "#991b1b";
-        fb.textContent = `✗ Incorrect. Correct answer: "${item.opts[item.ans]}". ${item.exp}`;
-      }
-    });
-    document.getElementById(`${type}test-score`).textContent = `Score: ${score} / ${QUIZZES[type].length}`;
-  }
-
-  function resetQuiz(type) {
-    QUIZZES[type].forEach((_, qi) => {
-      document.querySelectorAll(`input[name="${type}-q-${qi}"]`).forEach(r => r.checked = false);
-      const fb = document.getElementById(`${type}-fb-${qi}`);
-      if (fb) fb.style.display = "none";
-    });
-    if (type === 'fb') {
-      document.getElementById('feedback-msg').textContent = "";
-    } else {
-      document.getElementById(`${type}test-score`).textContent = "";
+      `;
     }
-  }
 
-  function submitFeedback() {
-    document.getElementById('feedback-msg').textContent = "Thank you! Your feedback has been recorded for this session.";
-  }
+    ['inpArraySize', 'inpThreads', 'inpCores', 'inpMode', 'inpUseJoin', 'inpTelem', 'inpTcreate', 'inpTcs'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        if (id === 'inpArraySize') {
+          randomizeArray();
+        } else {
+          renderAll();
+        }
+      });
+    });
 
-  // Re-init on parameter change
-  ['numThreads', 'numCores', 'syncMode', 'useJoin', 'tElem', 'tSpawn', 'tCs'].forEach(id => {
-    document.getElementById(id).addEventListener('change', initSimulation);
-  });
-
-  renderQuizzes();
-  initSimulation();
-</script>
+    renderQuiz('pretest');
+    renderQuiz('posttest');
+    randomizeArray();
+  </script>
 </body>
 </html>
