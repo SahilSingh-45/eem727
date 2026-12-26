@@ -164,18 +164,18 @@
           <div>
             <h3 class="font-bold text-slate-900 underline mb-2">4. Explicit Timing Model &amp; Speedup</h3>
             <p class="mb-2">
-              Let <span class="code-inline">N</span> be the array size, <span class="code-inline">T</span> be the number of threads, <span class="code-inline">C</span> be the number of CPU cores, <span class="code-inline">t_elem</span> be the compute time per element, <span class="code-inline">t_create</span> be the overhead per thread creation/join, and <span class="code-inline">t_cs</span> be the context-switch overhead.
+              Let <span class="code-inline">N</span> be the array size, <span class="code-inline">T</span> be the number of threads, <span class="code-inline">C</span> be the number of CPU cores, <span class="code-inline">t<sub>elem</sub></span> be the compute time per element, <span class="code-inline">t<sub>create</sub></span> be the overhead per thread creation/join, and <span class="code-inline">t<sub>cs</sub></span> be the context-switch overhead.
             </p>
             <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm font-mono space-y-1">
-              <div><strong>T_single (1 core):</strong> N × t_elem + (T × t_create) + ((T − 1) × t_cs)</div>
-              <div><strong>T_multi (C cores):</strong> ceil(N / min(T, C)) × t_elem + (T × t_create) + max(0, T − C) × t_cs</div>
-              <div><strong>Estimated Speedup:</strong> Speedup = T_single / T_multi</div>
+              <div><strong>T<sub>single</sub> (1 core):</strong> N × t<sub>elem</sub> + (T × t<sub>create</sub>) + ((T − 1) × t<sub>cs</sub>)</div>
+              <div><strong>T<sub>multi</sub> (C cores):</strong> ceil(N / min(T, C)) × t<sub>elem</sub> + (T × t<sub>create</sub>) + max(0, T − C) × t<sub>cs</sub></div>
+              <div><strong>Estimated Speedup:</strong> Speedup = T<sub>single</sub> / T<sub>multi</sub></div>
             </div>
             <p class="mt-2 text-sm text-slate-600">
               Note that adding too many threads for a very small array can cause <em>slowdown</em> (Speedup &lt; 1) when creation and context-switch overheads exceed the parallel compute savings.
             </p>
           </div>
-
+          
         </div>
       </section>
 
